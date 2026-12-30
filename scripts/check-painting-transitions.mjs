@@ -56,6 +56,15 @@ try {
     button: 0, pointerType: 'mouse', clientX: palette.x, clientY: palette.y
   });
   assert.equal((await state()).drops.r, 1, 'Primary palette gesture stopped working');
+  const beforeProof = await state();
+  const proof = page.locator('#pm-chip');
+  assert.match(await page.locator('#pm-apply').textContent(), /MÅLA \+\d+/);
+  await page.keyboard.press('v');
+  assert.equal(await proof.getAttribute('aria-pressed'), 'false');
+  await proof.click();
+  assert.equal(await proof.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await state(), beforeProof, 'Checking the colour altered the painting or the score');
+  console.log('PASS colour preview, projected points and unchanged palette');
   const beforeKeys = await state();
   await page.locator('.pm-ui').focus();
   await page.evaluate(() => {

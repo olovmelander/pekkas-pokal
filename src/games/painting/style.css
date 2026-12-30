@@ -1990,3 +1990,8 @@
     min-height: 60px;
   }
 }
+.pm-ui button.pm-chip { pointer-events: auto; padding: 0; border: 0; color: inherit; background: transparent; }
+.pm-ui .pm-chip[aria-pressed="true"]:not(.match) { box-shadow: 0 0 0 2px #f4ca7b,0 6px 20px #1119; }
+.pm-ui .pm-chip:focus-visible { outline: 2px solid #fff3bb; outline-offset: 5px; }
+.pm-ui .pm-btn-paint span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media(max-width:440px),(max-height:500px) { .pm-ui .pm-btn-paint span { font-size: 10px; } .pm-ui .pm-btn-paint svg { display: none; } }

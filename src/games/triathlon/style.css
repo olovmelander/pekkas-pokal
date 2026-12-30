@@ -1,7 +1,7 @@
 @import '../shared/arcade.css';
 
 .triathlon-game .tri-dashboard {
-  position: absolute; left: 20px; right: 20px; top: 108px;
+  position: absolute; top: calc(100% + 8px); left: -3px; width: calc(100vw - 30px);
   max-width: 390px; pointer-events: none;
   padding: 13px 16px; border: 1px solid #e5e2cd26; border-radius: 15px;
   background: linear-gradient(135deg, #0b252de8, #102c32a8); backdrop-filter: blur(14px);
@@ -32,14 +32,14 @@
 .triathlon-game .tri-splits strong { font-size: 18px; }
 .triathlon-game .arcade-toast { top: 32%; }
 @media (max-width: 600px) {
-  .triathlon-game .tri-dashboard { top: 100px; left: 12px; right: 12px; max-width: 300px; padding: 10px 12px; }
+  .triathlon-game .tri-dashboard { max-width: 300px; padding: 10px 12px; }
   .triathlon-game .tri-controls { left: 14px; right: 14px; bottom: max(16px, env(safe-area-inset-bottom)); gap: 8px; }
   .triathlon-game .tri-control { min-width: 56px; min-height: 60px; }
   .triathlon-game .tri-direction { gap: 8px; }
   .triathlon-game .tri-surge { padding: 8px 16px; }
 }
 @media (max-height: 520px) {
-  .triathlon-game .tri-dashboard { top: 108px; left: 14px; max-width: 255px; padding: 8px 12px; }
+  .triathlon-game .tri-dashboard { max-width: 255px; padding: 8px 12px; }
   .triathlon-game .tri-help { display: none; }
   .triathlon-game .tri-controls { bottom: 12px; }
   .triathlon-game .tri-control { min-height: 48px; min-width: 54px; }
@@ -48,3 +48,5 @@
 
 .triathlon-game .tri-surge.pushing { border-color: #ffe29a; box-shadow: 0 0 24px #f5cc662c, inset 0 1px 0 #ffffff30; }
 .triathlon-game .tri-control:focus-visible { outline: 3px solid #fff4c6; outline-offset: 3px; }
+.tri-chain { color: #fed987; font-variant-numeric: tabular-nums; }
+.tri-chain.ready { color: #83f9ce; }

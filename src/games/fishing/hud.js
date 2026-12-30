@@ -13,6 +13,8 @@
  *   fi-book     the fångstdagbok
  */
 
+import { insignia } from '../shared/insignia.js';
+
 const TARGET_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1" fill="currentColor"/></svg>';
 const BOOK_ICON = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 4.5c2.2-1 4.6-1 7 .6 2.4-1.6 4.8-1.6 7-.6V16c-2.2-1-4.6-1-7 .6-2.4-1.6-4.8-1.6-7-.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 5.1v11.5" stroke="currentColor" stroke-width="1.6"/></svg>';
 
@@ -72,11 +74,11 @@ export function buildHud(root, zones, species, bottom, touch) {
 
     <div class="pb-overlay" id="fg-overlay">
       <div class="pb-panel fi-panel">
-        <span class="fi-kicker" id="fi-kicker">2024 · Midnattssol över sjön</span>
+        <span class="fi-kicker" id="fi-kicker">${insignia('fishing')}2024 · Midnattssol över sjön</span>
         <h2 id="fg-title">Pekkas Fiske</h2>
         <p id="fg-text">${steerText}</p>
         <ul class="fg-steps" id="fg-steps">
-          <li><i style="--c:#7fd8e8"></i><b>Ner</b> Väj för fisken — varje fisk du slipper förbi höjer multiplikatorn.</li>
+          <li><i style="--c:#7fd8e8"></i><b>Ner</b> Höj multiplikatorn genom att väja. Två snäva passager laddar lysdraget.</li>
           <li><i style="--c:#f2c14e"></i><b>Upp</b> Nu gäller tvärtom: fånga allt på vägen upp.</li>
           <li><i style="--c:#5eead4"></i><b>I luften</b> ${tapWord} på fångsten så åker den i tunnan — dubbla poäng.</li>
         </ul>
@@ -110,6 +112,7 @@ export function buildHud(root, zones, species, bottom, touch) {
         <p class="pb-help-sub">Spelet är pausat · fisken och dina bonusar väntar</p>
         <ul class="pb-help-list">
           <li><i style="--c:#7fd8e8"></i><b>Nedåt — väj</b> Slipp förbi fisken: varje fisk du väjer för höjer multiplikatorn, och en riktigt snäv passering ger extra. Nuddar du en fisk krokas den direkt.</li>
+          <li><i style="--c:#72f9e4"></i><b>Lysdrag</b> Varannan snäv passage ger en laddning, högst tre. Varje lysande pärla fångar en fisk precis utanför krokens räckvidd på vägen upp.</li>
           <li><i style="--c:#8b93ad"></i><b>Skräp</b> Stövlar, burkar och cykeldäck bränner kastet och nollar multiplikatorn.</li>
           <li><i style="--c:#f2c14e"></i><b>Uppåt — träffa</b> Nu gäller tvärtom: fånga allt på vägen upp. Fiskar i snabb följd blir dubbelnapp, trippelnapp …</li>
           <li><i style="--c:#5eead4"></i><b>I luften — tryck</b> Tryck på fisken innan den plumsar i: i tunnan för dubbelt. Den sista fisken faller i slow motion. Tar du alla: PERFEKT KAST.</li>

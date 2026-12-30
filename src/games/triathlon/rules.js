@@ -11,15 +11,16 @@ export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export const CATCH_RADIUS = { gate: 0.8, drink: 0.85, obstacle: 0.85 };
 
 /** Exhaustion has hysteresis: a tiny recovery cannot immediately re-enable sprint. */
-export function paceStep({ stamina, exhausted, stage, surge, drafting = false, slow = 0 }, dt) {
+export function paceStep({ stamina, exhausted, stage, surge, drafting = false, slow = 0, reserve = 0 }, dt) {
   const spec = STAGES[stage];
   const pushing = surge && !exhausted && stamina > 0;
   const shelter = drafting && spec.id === 'bike';
   const effort = pushing ? -spec.drain * (shelter ? 0.52 : 1) : spec.recover * (shelter ? 1.5 : 1);
-  const energy = clamp(stamina + effort * Math.max(0, dt), 0, 100);
+  const spent = pushing ? Math.min(reserve, Math.max(0, dt)) : 0;
+  const energy = clamp(stamina + effort * (Math.max(0, dt) - spent), 0, 100);
   const tired = energy <= 0 || (exhausted && energy < 25);
   const speed = spec.speed * (pushing && !tired ? spec.surge : tired ? 0.65 : 1) * (slow > 0 ? 0.48 : 1);
-  return { stamina: energy, exhausted: tired, speed, pushing: pushing && !tired };
+  return { stamina: energy, reserve: reserve - spent, exhausted: tired, speed, pushing: pushing && !tired };
 }
 
 /** Advance one frame, stopping its clock and energy use at the exact finish. */

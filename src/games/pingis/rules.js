@@ -20,3 +20,13 @@ export function winBonus(matchNumber, opponentPoints, target = POINTS_TO_WIN) {
 export function canReturnBall(bounces, floorBounces) {
   return bounces >= 1 && floorBounces === 0;
 }
+
+// A side objective within a rally. A double bounce can never count twice.
+export function placementTarget(serves) {
+  return { x: serves % 2 ? 0.41 : -0.41, z: serves % 4 < 2 ? -0.94 : -0.66, radius: 0.235 };
+}
+
+export function hitsTarget(ball, zone) {
+  return ball.lastHitter === 'me' && !ball.bounces && !ball.floorBounces &&
+    Math.hypot(ball.pos.x - zone.x, ball.pos.z - zone.z) <= zone.radius;
+}

@@ -497,6 +497,7 @@ export async function createShooting(container) {
   let helpOpen = false;
   let hitStopT = 0;
   let slowT = 0;
+  let focusReady = false, focusArmed = false, focusTime = 0;
   let timeScale = 1;
   let shakeP = 0;
   let recoil = 0;
@@ -660,7 +661,19 @@ export async function createShooting(container) {
     dots.forEach((d, i) => d.classList.toggle('spent', i >= state.shells));
   }
 
+  function toggleFocus() {
+    if (!focusReady || state.phase !== 'armed' || helpOpen || state.isGold) return;
+    focusArmed = !focusArmed;
+    renderPull();
+    canvasHost.focus({ preventScroll: true });
+    toast(focusArmed ? 'Nästa kast går i slowmotion' : 'Fokus sparat');
+  }
+
   function renderPull() {
+    hud.focus.hidden = state.phase !== 'armed' || state.isGold;
+    hud.focus.disabled = !focusReady;
+    hud.focus.textContent = !focusReady ? 'Fokus tomt' : focusArmed ? 'Fokus på ✓' : touch ? 'Fokus' : 'Fokus · F';
+    hud.focus.setAttribute('aria-pressed', String(focusArmed));
     hud.pull.classList.toggle('ready', state.phase === 'armed');
     hud.pull.classList.toggle('wait', state.phase === 'delay');
     hud.pull.disabled = state.phase !== 'armed';
@@ -746,6 +759,8 @@ export async function createShooting(container) {
   }
 
   function startSerie() {
+    focusReady = true; focusArmed = false; focusTime = 0;
+    timeScale = 1; slowT = 0;
     state.throwNo = 0;
     state.isGold = false;
     renderSerie();
@@ -845,6 +860,11 @@ export async function createShooting(container) {
     const s = serie();
     state.isDouble = !state.isGold && state.throwNo >= s.singles;
     state.phase = 'flight';
+    if (focusArmed && focusReady && !state.isGold) {
+      focusArmed = focusReady = false;
+      focusTime = 1.65;
+      sfx.slowmo();
+    }
     state.resolveT = 0;
     renderPull();
     sfx.thwock();
@@ -908,7 +928,11 @@ export async function createShooting(container) {
     renderScore();
     renderStreak();
     const word = q < 0.32 ? 'RÖKBOLL' : 'KROSS';
-    if (q < 0.32 && !clay.gold) state.stats.smoke = (state.stats.smoke || 0) + 1;
+    if (q < 0.32 && !clay.gold) {
+      state.stats.smoke = (state.stats.smoke || 0) + 1;
+      if (!focusReady) toast('Rökboll · fokus laddat!');
+      focusReady = true;
+    }
     popScore(clay.gold ? `GULDDUVAN +${fmt(pts)}` : `${word} +${fmt(pts)}`, at, clay.gold ? 'gold' : q < 0.32 ? 'smoke' : '');
     sfx.shatter(clay.gold);
     sfx.streak(state.streak);
@@ -1406,6 +1430,9 @@ export async function createShooting(container) {
       if (e.key === 'Tab') { e.preventDefault(); hud.helpClose.focus(); }
       return;
     }
+    if (e.code === 'KeyF' && !e.repeat && state.phase === 'armed') {
+      e.preventDefault(); toggleFocus(); return;
+    }
     const direction = aimKey(e);
     if (direction) {
       e.preventDefault();
@@ -1476,6 +1503,7 @@ export async function createShooting(container) {
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   hud.overlay.addEventListener('click', onOverlayClick);
+  hud.focus.addEventListener('click', toggleFocus);
   hud.pull.addEventListener('click', callPull);
   hud.info.addEventListener('click', onInfo);
   hud.helpClose.addEventListener('click', onHelpClose);
@@ -1722,6 +1750,11 @@ export async function createShooting(container) {
   function updateTimeScale(realDt) {
     if (helpOpen) return 0;
     let target = 1;
+    if (focusTime > 0) {
+      focusTime = state.phase === 'flight' && clays.some((clay) => clay.active) ? Math.max(0, focusTime - realDt) : 0;
+      if (focusTime > 0) target = 0.48;
+    }
+    hud.hud.classList.toggle('focused', focusTime > 0);
     if (slowT > 0) {
       slowT -= realDt;
       target = 0.2;
@@ -2214,6 +2247,7 @@ export async function createShooting(container) {
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     hud.overlay.removeEventListener('click', onOverlayClick);
+    hud.focus.removeEventListener('click', toggleFocus);
     hud.pull.removeEventListener('click', callPull);
     hud.info.removeEventListener('click', onInfo);
     hud.helpClose.removeEventListener('click', onHelpClose);

@@ -37,3 +37,9 @@ export function claimTouch(state, mine) {
 export function canParry(pose, guardLine, attackLine) {
   return pose !== 'lunge' && pose !== 'stagger' && guardLine === attackLine;
 }
+
+/** A deliberate last-moment change of guard earns extra time for the riposte.
+ * Holding the same line still parries, but never refreshes this timing. */
+export function timedParry(pose, guard, line, sinceChange) {
+  return canParry(pose, guard, line) && sinceChange >= 0 && sinceChange <= 0.18;
+}

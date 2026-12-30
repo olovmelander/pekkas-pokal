@@ -1,3 +1,4 @@
+import { createPractice } from '../shared/discipline.js';
 import * as THREE from 'three';
 import { createArcade } from '../shared/arcade.js';
 import { createPerson, appearanceFor, POSES } from '../shared/people.js';
@@ -27,7 +28,7 @@ export async function createFarmTournament(container) {
   scene.fog = new THREE.Fog('#c0d1ca', 40, 115);
   const world = buildCountryWorld(scene, false, { reducedMotion: game.reducedMotion, sunDirection: game.sun.position });
   const props = new THREE.Group(); scene.add(props);
-  const person = createPerson(appearanceFor('Per Vikman', { detail: 'low', outfit: { top: 'shirt', topColor: 0xc79a57, bottom: 'jeans', bottomColor: 0x405361, shoes: 'boots' } }));
+  const person = createPerson(appearanceFor('Per Vikman', { detail: 'high', outfit: { top: 'shirt', topColor: 0xc79a57, bottom: 'jeans', bottomColor: 0x405361, shoes: 'boots' } }));
   person.root.position.set(-2, 0, 6); person.root.rotation.y = Math.PI; scene.add(person.root);
   const spectators = ['Olov Melander', 'Mikael Hägglund', 'Rickard Nilsson'].map((name, i) => {
     const p = createPerson(appearanceFor(name, { detail: 'low' }));
@@ -37,7 +38,7 @@ export async function createFarmTournament(container) {
   controls.dataset.gameControls = '';
   controls.innerHTML = '<div class="country-round"><span class="country-kicker"></span><strong></strong><span class="country-hint"></span></div><div class="country-meter"><span class="country-zone"></span><i></i></div><div class="country-readout" role="status" aria-live="polite"></div><div class="farm-vertical" hidden><button type="button" data-input="up" aria-label="Sikta uppåt">↑</button><button type="button" data-input="down" aria-label="Sikta nedåt">↓</button></div><div class="country-actions"><button type="button" data-input="left" aria-label="Vänster">←</button><button type="button" data-input="action" class="country-action farm-action">SKJUT</button><button type="button" data-input="right" aria-label="Höger">→</button></div>';
   game.ui.appendChild(controls);
-  const progress = document.createElement('div'); progress.className = 'farm-progress'; progress.setAttribute('aria-label', 'Kvällens fem grenar'); game.ui.appendChild(progress);
+  const progress = document.createElement('div'); progress.className = 'farm-progress'; progress.setAttribute('aria-label', 'Kvällens fem grenar'); game.ui.querySelector('.arcade-hud').appendChild(progress);
   const hint = controls.querySelector('.country-hint'), readout = controls.querySelector('.country-readout'), fill = controls.querySelector('.country-meter i');
   const meter = controls.querySelector('.country-meter'), action = controls.querySelector('[data-input="action"]');
   const held = { left: false, right: false, up: false, down: false, action: false };
@@ -51,12 +52,19 @@ export async function createFarmTournament(container) {
     controls.querySelectorAll('button').forEach((b) => b.classList.remove('held'));
     dragging = false; event?.cancel?.();
   };
+  const practice = createPractice(game, 'farm', FARM_EVENTS.map(({ title, kind }) => ({ name: title, kind })), 1000, (i) => {
+    index = i; scores = []; briefing();
+  });
   const ctx = {
     THREE, group: props, material: world.material,
     mesh: (geometry, color, x = 0, y = 0, z = 0, parent = props) => world.mesh(geometry, color, x, y, z, parent),
     box: (w, h, d, color, x = 0, y = 0, z = 0, parent = props) => world.box(w, h, d, color, x, y, z, parent),
     cylinder: (r, h, color, x = 0, y = 0, z = 0, parent = props, rt = r) => world.cylinder(r, h, color, x, y, z, parent, rt),
     finish: finishEvent, toast: game.toast, tone: game.tone,
+    aimZone(power, ready) {
+      meter.style.setProperty('--zone', `${power * 100}%`);
+      meter.classList.toggle('on-target', ready);
+    },
     focus: (height) => { focusHeight = clamp(height, 1, 10); },
     track: (z) => { trackZ = z; },
     hud(label, detail, value = 0) {
@@ -64,7 +72,7 @@ export async function createFarmTournament(container) {
       readout.textContent = label; hint.textContent = detail;
       fill.style.width = `${clamp(value, 0, 1) * 100}%`;
       meter.classList.toggle('farm-perfect', FARM_EVENTS[index].kind === 'hammer' && Math.abs(value - 0.5) < 0.06 || FARM_EVENTS[index].kind === 'boot' && value > 0.94);
-      game.setHUD('BONDESPELEN', `${total().toLocaleString('sv-SE')} p`, `Gren ${index + 1}/5 · ${FARM_EVENTS[index].title}`);
+      game.setHUD(practice.active ? 'Träning' : 'BONDESPELEN', practice.active ? FARM_EVENTS[index].title : `${total().toLocaleString('sv-SE')} p`, practice.active ? 'Billsta 2015' : `Gren ${index + 1}/5 · ${FARM_EVENTS[index].title}`);
     }
   };
   function disposeEvent() {
@@ -77,14 +85,15 @@ export async function createFarmTournament(container) {
     const entry = FARM_EVENTS[index];
     event = entry.kind === 'rifle' ? createRifleEvent(ctx) : ['stack', 'hammer'].includes(entry.kind) ? createWoodEvent(entry.kind, ctx) : createThrowEvent(entry.kind, ctx);
     progress.innerHTML = FARM_EVENTS.map((item, i) => `<span class="${i < index ? 'done' : i === index ? 'current' : ''}" title="${item.title}">${i < index ? '✓' : i + 1}</span>`).join('');
-    controls.querySelector('.country-kicker').textContent = `GREN ${index + 1} AV 5`;
+    controls.querySelector('.country-kicker').textContent = practice.active ? 'TRÄNING' : `GREN ${index + 1} AV 5`;
     controls.querySelector('strong').textContent = entry.title;
     action.textContent = entry.verb;
     controls.querySelector('.farm-vertical').hidden = entry.kind !== 'rifle';
     for (const b of controls.querySelectorAll('[data-input="left"], [data-input="right"]')) b.hidden = ['stack', 'hammer'].includes(entry.kind);
     controls.querySelector('.country-actions').classList.toggle('farm-single', ['stack', 'hammer'].includes(entry.kind));
     meter.style.setProperty('--zone', entry.kind === 'hammer' ? '50%' : '95%');
-    meter.classList.toggle('farm-no-zone', ['rifle', 'stack', 'horseshoe'].includes(entry.kind));
+    meter.classList.toggle('farm-no-zone', ['rifle', 'stack'].includes(entry.kind));
+    meter.classList.remove('on-target');
     fill.style.width = '0%';
     person.root.position.set(entry.kind === 'rifle' ? -1 : -2.2, 0, 6);
   }
@@ -92,10 +101,11 @@ export async function createFarmTournament(container) {
     clearInput(); buildEvent(); elapsed = 0; mode = 'playing'; game.hidePanel(); controls.hidden = false;
     action.focus({ preventScroll: true });
   }
+
   function briefing() {
     mode = 'briefing'; clearInput(); controls.hidden = true;
     const entry = FARM_EVENTS[index];
-    game.showPanel({ eyebrow: `BILLSTA · GREN ${index + 1} AV 5`, title: entry.title, body: `<p>${entry.instructions}</p><p class="country-note">Upp till 1 000 poäng i grenen. ${index ? `Du har ${total().toLocaleString('sv-SE')} poäng.` : 'Grenarna är från den verkliga tävlingen; spelreglerna är anpassade för arkaden.'}</p>`, button: 'Kör grenen', onStart: startEvent });
+    game.showPanel({ eyebrow: practice.active ? 'Billsta · Träning' : `BILLSTA · GREN ${index + 1} AV 5`, title: entry.title, body: `<p>${entry.instructions}</p><p class="country-note">Upp till 1 000 poäng i grenen. ${practice.active ? 'Träningen påverkar inte cuprekordet.' : index ? `Du har ${total().toLocaleString('sv-SE')} poäng.` : 'Grenarna är från den verkliga tävlingen; spelreglerna är anpassade för arkaden.'}</p>`, button: 'Kör grenen', onStart: startEvent });
   }
   function finishEvent(score, summary) {
     if (mode !== 'playing') return;
@@ -103,6 +113,7 @@ export async function createFarmTournament(container) {
     const points = Math.round(clamp(Number.isFinite(score) ? score : 0, 0, 1000));
     scores.push(points); person.setExpression('grin'); game.tone(points >= 700 ? 720 : 420, 0.2, 'triangle');
     game.setHUD('BONDESPELEN', `${total().toLocaleString('sv-SE')} p`, `Gren ${index + 1}/5 klar`);
+    if (practice.result(index, points, summary)) return;
     const done = index === FARM_EVENTS.length - 1;
     const best = game.loadBest();
     if (done) game.saveBest(total());
@@ -176,6 +187,6 @@ export async function createFarmTournament(container) {
   });
   camera.position.set(8.5, 12, 21); camera.lookAt(0, 1, -3); buildEvent();
   game.setHUD('BONDESPELEN', '2015', 'Fem riktiga grenar · Billsta');
-  game.showPanel({ eyebrow: 'BILLSTA · BONDESPELEN 2015', title: 'Pekkas Bondespel', body: `<p>Fem grenar från den verkliga tävlingen. En gyllene kväll på gården.</p><div class="country-event-list">${FARM_EVENTS.map((entry, i) => `<span><b>0${i + 1}</b>${entry.title}</span>`).join('')}</div><p class="country-note">Per Vikman vann 2015. Nu är det din tur. Grenlistan är bekräftad; fysik och poäng är anpassade för arkaden.</p>`, button: 'Till första grenen', onStart: briefing });
+  game.showPanel({ eyebrow: 'BILLSTA · BONDESPELEN 2015', title: 'Pekkas Bondespel', body: `<p>Fem grenar i Billsta. Per Vikman vann 2015. Nu är det din tur. Cuprekord ${game.loadBest().toLocaleString('sv-SE')} p.</p>${practice.menu()}`, button: 'Spela hela tävlingen', onStart: briefing });
   return { destroy() { clearInput(); event?.dispose?.(); [person, ...spectators].forEach((p) => p.dispose()); game.destroy(); world.disposeMaterials(); } };
 }

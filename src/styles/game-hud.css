@@ -1451,3 +1451,25 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* The engraved sport from the poster reappears next to the venue. */
+:is(.pg-kicker,.pm-kicker,.sk-kicker,.fen-kicker,.fi-kicker,.pbf-land-only,.lr-kicker) .arcade-crest {
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  margin-right: 10px;
+  color: #ffda84;
+  vertical-align: middle;
+}
+@media (max-width: 500px), (max-height: 540px) {
+  :is(.pg-kicker,.pm-kicker,.sk-kicker,.fen-kicker,.fi-kicker,.pbf-land-only,.lr-kicker) .arcade-crest {
+    width: 20px;
+    height: 20px;
+    margin-right: 5px;
+  }
+}
+
+/* A fallback notice should leave the palette and the potter's tools free. */
+@media (max-width: 620px), (max-height: 560px) {
+  .gfx-notice { width: max-content; bottom: calc(86px + env(safe-area-inset-bottom)); font-size: .7rem; }
+}

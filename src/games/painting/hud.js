@@ -12,6 +12,8 @@
  * the reference as a thumbnail in it, and the easel gets the whole top.
  */
 
+import { insignia } from '../shared/insignia.js';
+
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /** Swedish decimal comma: 8,7. */
@@ -55,10 +57,10 @@ export function buildHud(root) {
         <button class="pm-ref-mini" id="pm-ref-mini" aria-label="Visa förlagan större">
           <canvas id="pm-mini-cv"></canvas><canvas class="pm-ref-sel" id="pm-mini-sel"></canvas>
         </button>
-        <div class="pm-chip" id="pm-chip">
+        <button type="button" class="pm-chip" id="pm-chip" aria-pressed="true" aria-label="Förhandsvisa blandningen på duken (V)" title="Visa eller dölj färgprov på duken (V)">
           <i class="pm-chip-target" id="pm-target"></i><i class="pm-chip-mix" id="pm-mixed"></i>
           <span class="pm-chip-l">MÅL</span><span class="pm-chip-r">DIN</span>
-        </div>
+        </button>
         <div class="pm-mixinfo">
           <div class="pm-region"><b id="pm-region">Välj en yta</b><span id="pm-count"></span></div>
           <div class="pm-meter" id="pm-meter">
@@ -94,13 +96,13 @@ export function buildHud(root) {
 
     <div class="pm-overlay" id="pm-overlay">
       <div class="pm-card pm-start" data-card="start">
-        <div class="pm-kicker">Terrassvägen 47 · Örnsköldsvik · 7 augusti 2021</div>
+        <div class="pm-kicker">${insignia('painting')}Terrassvägen 47 · Örnsköldsvik · 7 augusti 2021</div>
         <h2 class="pm-title">Pekkas Måleri</h2>
         <p class="pm-lede">Dra en lapp ur hatten, måla av mästerverket vid staffliet i trädgården — och låt kulturprofilen Mikael Hägglund döma.</p>
         <ol class="pm-steps">
           <li><b>Välj yta</b><span>Tryck på ett fält i tavlan. Målfärgen visas bredvid din.</span></li>
           <li><b>Blanda</b><span>Droppa pigment på paletten. Rött, gult och blått blandas som riktig färg — vitt ljusar, svart mörkar.</span></li>
-          <li><b>Måla</b><span>Varmare eller kallare? Följ mätaren. Pricka färgen i rad för svit-bonus.</span></li>
+          <li><b>Måla</b><span>Tryck på färgprovet för att se blandningen på duken. Flera träffar i rad ger bonus.</span></li>
         </ol>
         <div class="pm-bests" id="pm-bests"></div>
         <div class="pm-cta">
@@ -177,6 +179,7 @@ export function buildHud(root) {
         <ul class="pb-help-list">
           <li><i style="--c:#7fd8e8"></i><b>Ytorna</b> Tavlan är uppdelad i färgfält. Tryck på ett fält för att välja det — målfärgen syns till vänster i färgcirkeln, din blandning till höger.</li>
           <li><i style="--c:#f2c14e"></i><b>Paletten</b> Fem pigment. Rött + gult = orange, gult + blått = grönt, rött + blått = lila — subtraktivt, som riktig färg. Vitt ljusar, svart mörkar. Tryck på en klick du redan målat med för att blanda om den.</li>
+          <li><i style="--c:#5eead4"></i><b>Färgprov</b> Din blandning syns på duken tills du målar. Tryck på färgcirkeln eller V för att dölja provet.</li>
           <li><i style="--c:#5eead4"></i><b>Mätaren</b> Varmare eller kallare för varje droppe, och vad som är fel: för ljus, för grå, fel kulör. Står du still länge pekar paletten ut nästa droppe.</li>
           <li><i style="--c:#a78bfa"></i><b>Torka och ångra</b> TORKA skrapar paletten ren. Pilen tar bort senaste droppen.</li>
           <li><i style="--c:#f26d8d"></i><b>Svit</b> Pricka färgen (grön mätare) flera ytor i rad så växer multiplikatorn. Varje yta målas bara en gång.</li>

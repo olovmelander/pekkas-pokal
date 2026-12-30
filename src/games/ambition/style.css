@@ -221,3 +221,14 @@
 @media (prefers-reduced-motion: reduce) {
   .amb-card { transition: none; }
 }
+.amb-face, .amb-royal { position: absolute; top: 16%; height: 68%; width: 52%; left: 24%; }
+.amb-face i { position: absolute; font: normal clamp(11px,1.52vw,20px)/1 Georgia,serif; transform: translate(-50%,-50%) rotate(var(--turn)); }
+.amb-trick .amb-card:not(.amb-back) { background: radial-gradient(ellipse at 35% 20%,#fffefa,#f6ebd0); box-shadow: inset 0 0 0 2px #fff9eb, inset 0 0 0 3px #bf984555, 0 3px 0 #c4b69a,0 10px 24px #020e1580; }
+.amb-trick .winner .amb-card { outline: 3px solid #ffcf6a; }
+.amb-back { background: repeating-conic-gradient(from 45deg,#32635c 0 25%,#163c3b 0 50%) 0 0/10px 10px; box-shadow: inset 0 0 0 3px #1e453e, inset 0 0 0 4px #ddbd77,0 7px 16px #04181280; }
+.amb-back span { background: #10332d; }
+.amb-log { margin: 14px 0; font-variant-numeric: tabular-nums; }
+.amb-log > div { display: grid; grid-template-columns: .55fr repeat(5,1fr); align-items: center; border-bottom: 1px solid #ffffff1a; text-align: center; font-size: 13px; padding: 5px 0; }
+.amb-log b { color: #c1d9cb; font-size: 10px; }
+.amb-log .won { padding: 3px; color: #20231a; background: #f4cb82; border-radius: 5px; font-weight: bold; }
+@media(max-height:520px) { .amb-face i { font-size: 10px; } }

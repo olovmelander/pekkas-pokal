@@ -4,7 +4,7 @@ import { buildStadium } from './world.js';
 import {
   BUDGET, ROUNDS, PLAYERS, CLUBS, POSITIONS, DEFAULT_SQUAD, RIVALS, playerById,
   squadCost, canTransfer, difficulty, forecast, scoreSquad, rankStandings, undoTransfer,
-  squadForecast, transferForecast, upcomingFixtures, planRival, roundVerdict
+  squadForecast, transferOutlook, upcomingFixtures, planRival, roundVerdict
 } from './rules.js';
 
 export const layout = 'full';
@@ -12,7 +12,19 @@ const POS_LABEL = { MV: 'Målvakt', BACK: 'Försvarare', MITT: 'Mittfältare', A
 const FIXTURE_LABEL = ['Lätt', 'Jämn', 'Svår'];
 const money = (n) => `${n.toFixed(1).replace('.', ',')} M`;
 const surname = (name) => name.split(' ').at(-1);
-const shirt = (color, number) => `<svg class="fy-shirt" viewBox="0 0 60 60" aria-hidden="true"><path d="M19 8 7 16 1 29 12 34 17 26 17 55 43 55 43 26 48 34 59 29 53 16 41 8 35 12 25 12Z" fill="${color}" stroke="#ffffff66" stroke-width="1.5"/><path d="m25 12 5 6 5-6" fill="none" stroke="#fff1cc" stroke-width="3"/><path d="M19 10v43M41 10v43" stroke="#ffffff15" stroke-width="5"/><text x="30" y="42" fill="#fff4d7" font-size="22" font-family="Georgia" text-anchor="middle">${number}</text></svg>`;
+function shirt(club, number) {
+  const pattern = [
+    '<path d="M21 13h5v41h-5zm13 0h5v41h-5z" fill="#650f28" opacity=".55"/>',
+    '<path d="m18 44 24-23v10L18 53Z" fill="#eefaff" opacity=".45"/>',
+    '<path d="M17 17H7l-6 12 11 5 5-9m26-8h10l6 12-11 5-5-9" fill="#1e3d4c"/>',
+    '<path d="M17 22h26v6H17zm0 12h26v6H17zm0 12h26v6H17z" fill="#382157" opacity=".48"/>'
+  ][club];
+  return `<svg class="fy-shirt" viewBox="0 0 60 60" aria-hidden="true">
+    <path d="M19 8 7 16 1 29 12 34 17 26 17 55 43 55 43 26 48 34 59 29 53 16 41 8 35 12 25 12Z" fill="${CLUBS[club].color}" stroke="#ffffff99" stroke-width="1.5"/>
+    ${pattern}<path d="M19 9q11 17 22 0M3 26l10 5m34 0 10-5M17 52h26" fill="none" stroke="#fff1d2" stroke-width="2"/>
+    <path d="m18 20 4 31h-4zm24 0-5 31h5z" fill="#111a24" opacity=".22"/>
+    <text x="30" y="43" fill="#fff9ec" stroke="#19262c" stroke-width="2" paint-order="stroke" font-size="24" font-weight="800" text-anchor="middle">${number}</text></svg>`;
+}
 
 export default async function createFantasy(container) {
   const arcade = await createArcade(container, {
@@ -43,6 +55,7 @@ export default async function createFantasy(container) {
   let baseline = null;
   let captain = 'brook';
   let selected = 4;
+  let longView = false;
   let total = 0;
   let rivals = [];
   let tripleUsed = false;
@@ -70,7 +83,7 @@ export default async function createFantasy(container) {
       const p = playerById(id);
       return `<div class="fy-player fy-player-${i}${selected === i ? ' is-selected' : ''}">
         <button class="fy-select" data-action="slot" data-slot="${i}" aria-label="Välj ${p.name}, ${POS_LABEL[p.position]}" aria-pressed="${selected === i}">
-          ${shirt(CLUBS[p.club].color, i + 1)}<strong>${surname(p.name)}</strong><span>${forecast(p, round, seed).toFixed(1).replace('.', ',')} p · ${FIXTURE_LABEL[difficulty(p.club, round, seed) - 1].toLowerCase()} match</span>
+          ${shirt(p.club, i + 1)}<strong>${surname(p.name)}</strong><span>${forecast(p, round, seed).toFixed(1).replace('.', ',')} p · ${FIXTURE_LABEL[difficulty(p.club, round, seed) - 1].toLowerCase()} match</span>
         </button>
         <button class="fy-captain${captain === id ? ' is-captain' : ''}" data-action="captain" data-id="${id}" aria-label="Gör ${p.name} till kapten" aria-pressed="${captain === id}">${captain === id ? '★ KAPTEN' : 'VÄLJ KAPTEN'}</button>
       </div>`;
@@ -78,20 +91,29 @@ export default async function createFantasy(container) {
   }
   function marketHtml() {
     const current = playerById(squad[selected]);
-    const options = PLAYERS.filter((p) => p.position === POSITIONS[selected]);
+    const count = Math.min(ROUNDS - round, longView ? 3 : 1);
+    const options = PLAYERS.filter((p) => p.position === POSITIONS[selected]).map((p) => ({
+      ...p, ...transferOutlook({ squad, captain, slot: selected, incoming: p.id, round, seed,
+        triple: tripleActive, rounds: count })
+    })).sort((a, b) => b.expected - a.expected || a.price - b.price);
     return `<div class="fy-market-heading"><div><span class="fy-eyebrow">TRANSFERMARKNAD</span><h3>${POS_LABEL[current.position]}</h3></div><span class="fy-number">${selected + 1} / 5</span></div>
       <div class="fy-role-picker" aria-label="Välj lagplats">${squad.map((id, i) => `<button type="button" data-action="slot" data-slot="${i}" aria-pressed="${selected === i}" class="${selected === i ? 'active' : ''}">${POSITIONS[i]}<small>${surname(playerById(id).name)}</small></button>`).join('')}</div>
       <p class="fy-hint">${round === 0 ? 'Bygg ditt lag. Du kan byta fritt före premiären.' : 'Ett spelarbyte per omgång. Bytet låses först vid avspark.'}</p>
+      ${round < ROUNDS - 1 ? `<div class="fy-window" aria-label="Prognosperiod">
+        <button data-action="now" aria-pressed="${!longView}">Nästa match</button>
+        <button data-action="plan" aria-pressed="${longView}">${Math.min(3, ROUNDS - round)} matcher</button></div>
+        ${longView ? '<p class="fy-hint">Samlad prognos med samma kapten. Trippel gäller bara första matchen.</p>' : ''}` : ''}
       <div class="fy-market-list">${options.map((p) => {
     const owned = squad.includes(p.id);
     const active = squad[selected] === p.id;
     const enabled = !active && canTransfer(squad, selected, p.id, baseline);
     const cost = squadCost(squad) - current.price + p.price;
-    let reason = `${forecast(p, round, seed).toFixed(1).replace('.', ',')} p prognos`;
+    let reason = `${p.expected.toFixed(1).replace('.', ',')} p prognos`;
     if (!active && owned) reason = 'Redan i ditt lag';
     else if (cost > BUDGET) reason = 'Över budget';
     else if (!active && !enabled) reason = 'Ångra det andra bytet först';
-    const { delta, remaining } = transferForecast(squad, captain, selected, p.id, round, seed, tripleActive);
+    const { delta } = p;
+    const remaining = BUDGET - cost;
     const fixtures = upcomingFixtures(p, round, seed);
     return `<button class="fy-market-player${active ? ' is-active' : ''}" data-action="buy" data-id="${p.id}" ${enabled ? '' : 'disabled'}>
           <span class="fy-kit-dot" style="--kit:${CLUBS[p.club].color}">${CLUBS[p.club].short}</span>
@@ -115,7 +137,7 @@ export default async function createFantasy(container) {
     app.innerHTML = `<nav class="fy-mobile-tabs" aria-label="Lagets vyer"><button type="button" data-action="view-team" aria-pressed="${managerView === 'team'}">Startfemman</button><button type="button" data-action="view-market" aria-pressed="${managerView === 'market'}">Marknad & liga</button></nav><section class="fy-management" aria-label="Ditt fantasylag">
       <div class="fy-team-header"><div><span class="fy-eyebrow">DIN STARTFEMMA</span><h2>Bygg ett mästarlag.</h2></div><div class="fy-budget"><strong>${money(BUDGET - squadCost(squad))}</strong><span>kvar av ${BUDGET} M</span></div></div>
       <div class="fy-scout-strip"><div><span>LAGETS PROGNOS</span><strong>${predicted.toFixed(1).replace('.', ',')} <small>p</small></strong></div><p><b>${surname(captainPlayer.name)} ×${tripleActive ? 3 : 2}</b><span>${captainExpected.toFixed(1).replace('.', ',')} p som kapten · ${FIXTURE_LABEL[difficulty(captainPlayer.club, round, seed) - 1].toLowerCase()} match</span></p></div>
-      <div class="fy-formation"><div class="fy-field-lines" aria-hidden="true"></div>${lineupHtml()}</div>
+      <div class="fy-formation"><div class="fy-field-lines" aria-hidden="true"><i></i><i></i></div>${lineupHtml()}</div>
       <div class="fy-matchday"><div><span class="fy-eyebrow">OMGÅNG ${round + 1} AV ${ROUNDS}</span><p>${round === 0 ? 'Hitta fynden. Välj kaptenen. Jaga pokalen.' : 'Läs spelschemat. Välj nästa matchvinnare.'}</p></div>
         <button class="fy-chip${tripleActive ? ' is-active' : ''}" data-action="chip" aria-pressed="${tripleActive}" ${tripleUsed ? 'disabled' : ''}>${tripleUsed ? '3× Använd' : tripleActive ? '3× Aktiv!' : '3× Kapten'}<small>en gång per säsong</small></button>
       </div>
@@ -136,6 +158,7 @@ export default async function createFantasy(container) {
     round = 0;
     squad = DEFAULT_SQUAD.slice();
     baseline = null;
+    longView = false;
     captain = 'brook';
     selected = 4;
     total = 0;
@@ -237,6 +260,7 @@ export default async function createFantasy(container) {
     if (!button || button.disabled || arcade.paused) return;
     const { action, id } = button.dataset;
     if (phase === 'manage') {
+      if (action === 'now' || action === 'plan') { longView = action === 'plan'; renderManager(); }
       if (action === 'view-team' || action === 'view-market') { managerView = action === 'view-team' ? 'team' : 'market'; renderManager(); app.scrollTop = 0; }
       if (action === 'slot') { selected = Number(button.dataset.slot); managerView = 'market'; renderManager(); app.scrollTop = 0; }
       if (action === 'captain') { captain = id; renderManager(); arcade.toast(`${surname(playerById(id).name)} bär bindeln.`); }

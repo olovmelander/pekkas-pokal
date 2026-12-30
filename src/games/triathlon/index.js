@@ -43,8 +43,8 @@ export default async function createTriathlon(container) {
   const dashboard = document.createElement('div'); dashboard.className = 'tri-dashboard';
   dashboard.innerHTML = `<div class="tri-stages">${STAGES.map((leg, i) => `<span class="tri-stage">0${i + 1} ${leg.verb}</span>`).join('')}</div>
     <div class="tri-progress" role="progressbar" aria-label="Hela loppet" aria-valuemin="0" aria-valuemax="100"><i></i></div>
-    <div class="tri-energy-title"><span>ENERGI</span><span class="tri-energy-value">100 %</span></div><div class="tri-energy" role="meter" aria-label="Energi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div><p class="tri-help"></p>`;
-  ui.appendChild(dashboard);
+    <div class="tri-energy-title"><span>ENERGI</span><span class="tri-chain"></span><span class="tri-energy-value">100 %</span></div><div class="tri-energy" role="meter" aria-label="Energi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div><p class="tri-help"></p>`;
+  ui.querySelector('.arcade-hud').appendChild(dashboard);
   const controls = document.createElement('div'); controls.className = 'tri-controls';
   controls.innerHTML = `<div class="tri-direction"><button class="tri-control" data-control="left" aria-label="Styr åt vänster">←</button><button class="tri-control" data-control="right" aria-label="Styr åt höger">→</button></div><button class="tri-control tri-surge" data-control="surge">ÖKA TEMPOT<small>HÅLL · MELLANSLAG</small></button>`;
   ui.appendChild(controls);
@@ -59,6 +59,8 @@ export default async function createTriathlon(container) {
   let state = 'intro', stage = 0, distance = 0, elapsed = 0, stageStart = 0, x = 0, stamina = 100;
   let exhausted = false, slow = 0, gates = 0, drinks = 0, hits = 0, drafting = false, displayClock = 0, best = game.loadBest() || 0;
   let splits = [], items = [], started = false;
+  const chain = dashboard.querySelector('.tri-chain');
+  let reserve = 0;
   let combo = 0, bestCombo = 0, previousPlace = 1, feedbackCooldown = 0;
   let { speed } = STAGES[0];
   let lateralSpeed = 0, clock = 0, contact = { eased: false, held: false };
@@ -128,7 +130,7 @@ export default async function createTriathlon(container) {
 
   function start() {
     clearInput(); stage = 0; distance = elapsed = stageStart = x = 0; stamina = 100; exhausted = false;
-    slow = gates = drinks = hits = combo = bestCombo = lateralSpeed = 0; ({ speed } = STAGES[0]); previousPlace = 1; feedbackCooldown = 0; splits = []; drafting = false; started = true; state = 'race';
+    reserve = slow = gates = drinks = hits = combo = bestCombo = lateralSpeed = 0; ({ speed } = STAGES[0]); previousPlace = 1; feedbackCooldown = 0; splits = []; drafting = false; started = true; state = 'race';
     athlete.reset();
     rivals.forEach(r => { r.athlete.reset(); Object.assign(r, rivalAtTime(0, r.duration, r.strengths)); r.prevDistance = r.distance; });
     controls.hidden = dashboard.hidden = false; buildItems(); game.hidePanel();
@@ -185,13 +187,24 @@ export default async function createTriathlon(container) {
       item.resolved = true;
       if (Math.abs(crossingX - item.x) < CATCH_RADIUS[item.kind]) {
         if (item.kind === 'gate') {
-          gates++; combo++; bestCombo = Math.max(bestCombo, combo); stamina = Math.min(100, stamina + 9); game.toast(combo >= 3 ? `${combo} RENA RINGAR I RAD · +9 ENERGI` : 'Ren linje! +9 energi · +140'); game.tone(660, 0.08, 'sine');
+          gates++; stamina = Math.min(100, stamina + 9); game.toast('Ren linje! +9 energi · +140'); game.tone(660, 0.08, 'sine');
         } else if (item.kind === 'drink') {
           drinks++; stamina = Math.min(100, stamina + 26); game.toast('Påfyllning! +26 energi'); game.tone(880, 0.1, 'sine');
         } else {
-          hits++; combo = 0; slow = 1.3; stamina = Math.max(0, stamina - 10); game.toast('Oj! Väj för de orange bommarna.'); game.tone(120, 0.18, 'triangle');
+          hits++; combo = 0; reserve = 0; slow = 1.3; stamina = Math.max(0, stamina - 10); game.toast('Oj! Väj för de orange bommarna.'); game.tone(120, 0.18, 'triangle');
         }
-      } else if (item.kind === 'gate') { combo = 0; game.toast('Missad ring — sikta mellan bojarna.'); }
+        if (item.kind !== 'obstacle') {
+          combo++;
+          bestCombo = Math.max(bestCombo, combo);
+          if (combo % 3 === 0) {
+            reserve = 1.5;
+            game.toast(`${combo} i rad! Håll tempot · 1,5 s fri spurt`);
+          }
+        }
+      } else if (item.kind !== 'obstacle') {
+        combo = 0;
+        if (item.kind === 'gate') game.toast('Missad ring — sikta mellan bojarna.');
+      }
     }
   }
 
@@ -240,7 +253,7 @@ export default async function createTriathlon(container) {
   const testHook = {
     steps: 1, frozen: false,
     snapshot: () => ({
-      state, stage, distance, x, elapsed, stamina, drafting, ...contact,
+      state, stage, distance, x, elapsed, stamina, drafting, combo, reserve, ...contact,
       rivals: rivals.map(r => ({ name: r.name, stage: r.stage, distance: r.distance, lane: r.visualLane, visible: r.athlete.root.visible }))
     })
   };
@@ -262,8 +275,8 @@ export default async function createTriathlon(container) {
       const current = discipline === 'swim' ? Math.sin(elapsed * 0.65) * 0.21 : 0;
       const lateralTarget = direction * (discipline === 'bike' ? 5.8 : 4.8);
       lateralSpeed += (lateralTarget - lateralSpeed) * (1 - Math.exp(-dt * 13));
-      const pace = advancePace({ stamina, exhausted, stage, surge: pressed('surge'), drafting, slow, speed }, dt, STAGES[stage].distance - distance);
-      ({ stamina, exhausted, speed } = pace);
+      const pace = advancePace({ stamina, reserve, exhausted, stage, surge: pressed('surge'), drafting, slow, speed }, dt, STAGES[stage].distance - distance);
+      ({ stamina, reserve, exhausted, speed } = pace);
       x = clamp(x + (lateralSpeed + current) * pace.time, -COURSE_EDGE, COURSE_EDGE);
       distance += pace.distance; elapsed += pace.time;
       advanceRivals();
@@ -298,6 +311,8 @@ export default async function createTriathlon(container) {
       displayClock = 0;
       const place = 1 + rivals.filter(r => r.progress > raceProgress(stage, distance)).length;
       game.setHUD(STAGES[stage].name, formatTime(elapsed), `${place} / 4 · ${Math.max(0, Math.ceil(STAGES[stage].distance - distance))} m kvar`);
+      chain.classList.toggle('ready', reserve > 0);
+      chain.textContent = reserve > 0 ? `FRI SPURT ${reserve.toFixed(1).replace('.', ',')} s` : `SVIT ${combo % 3} / 3`;
       energyValue.textContent = `${Math.round(stamina)} %`; energyBar.style.width = `${stamina}%`; energyTrack.classList.toggle('low', stamina < 25); energyTrack.setAttribute('aria-valuenow', String(Math.round(stamina)));
       const progress = Math.round(raceProgress(stage, distance) * 100);
       progressBar.style.width = `${progress}%`; progressTrack.setAttribute('aria-valuenow', String(progress));
@@ -308,7 +323,7 @@ export default async function createTriathlon(container) {
   help.textContent = 'Tre grenar. En energireserv. Hitta din rytm.';
   game.showPanel({
     eyebrow: 'LOMSJÖN · 2017 · ETT LOPP, TRE GRENAR', title: 'Pekkas Triathlon',
-    body: `<p>Simma över sjön, spring genom skogen och cykla mot pokalen som <strong>Viktor Jones</strong>.</p><p><strong>← → / A D</strong> styr. Håll <strong>mellanslag</strong> eller <strong>tempoknappen</strong> för fart. Släpp för att återhämta energi. Mobilen har samma kontroller på skärmen.</p><p>Guldringar, gröna energiflaskor och cyklisternas lä hjälper dig förbi Per, Mikael och Tobias. Väj för orange hinder.</p><p><small>2017 års ordning: simning, löpning, cykling. En kort arkadtolkning med tillåten drafting. ${best ? `Rekord: ${Number(best).toLocaleString('sv-SE')} poäng.` : 'Hela loppet tar cirka två minuter.'}</small></p>`,
+    body: `<p>Simma över sjön, spring genom skogen och cykla mot pokalen som <strong>Viktor Jones</strong>.</p><p><strong>← → / A D</strong> styr. Håll <strong>mellanslag</strong> eller <strong>tempoknappen</strong> för fart. Släpp för att återhämta energi. Mobilen har samma kontroller på skärmen.</p><p>Ta tre ringar eller flaskor i rad för 1,5 sekunders fri spurt. Håll tempot för att använda den. Orange bommar tar din spurt. Ligg i lä bakom cyklister för att spara energi.</p><p><small>2017 års ordning: simning, löpning, cykling. En kort arkadtolkning med tillåten drafting. ${best ? `Rekord: ${Number(best).toLocaleString('sv-SE')} poäng.` : 'Hela loppet tar cirka två minuter.'}</small></p>`,
     button: 'Till startlinjen', onStart: start
   });
 

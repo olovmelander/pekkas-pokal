@@ -773,14 +773,18 @@ export function buildClay() {
   dome.scale(1, 0.5, 1);
   const rim = cyl(0.37, 0.33, 0.1, 20);
   rim.translate(0, -0.02, 0);
-  const parts = [dome, rim].map((geo, k) => {
+  const bead = new THREE.TorusGeometry(0.351, 0.015, 6, 32);
+  bead.rotateX(Math.PI / 2); bead.translate(0, 0.018, 0);
+  const lip = new THREE.TorusGeometry(0.229, 0.011, 6, 32);
+  lip.rotateX(Math.PI / 2); lip.translate(0, 0.138, 0);
+  const parts = [dome, rim, bead, lip].map((geo, k) => {
     const g = geo.toNonIndexed();
     geo.dispose();
     const P = g.attributes.position;
     const col = new Float32Array(P.count * 3);
     for (let i = 0; i < P.count; i++) {
       const r = Math.hypot(P.getX(i), P.getZ(i));
-      let v = k === 1 ? 0.62 : 1;
+      let v = k === 1 ? 0.32 : k >= 2 ? 1.85 : 1;
       if (k === 0 && Math.floor(r * 22) % 2 === 1) v = 0.86;
       col.fill(v, i * 3, i * 3 + 3);
     }

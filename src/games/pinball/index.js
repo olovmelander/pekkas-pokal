@@ -21,6 +21,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { guardRenderer, postTarget, addSanitize, RenderWatchdog, gfxNotice, precompile } from '../shared/gfx.js';
 
 import { World, Ball, clamp, closestOnSegment } from './physics.js';
+import { advanceCombo, comboTimeLeft } from './combos.js';
 import { drainDisposition } from './ball-lifecycle.js';
 import { L, buildColliders, createPlayfieldCanvas } from './table.js';
 import { buildTable, createMaterials, machineEnvironment, bakeStatic, ballEnvironment } from './meshes.js';
@@ -69,7 +70,9 @@ const SKILL_BANDS = [
 const SELECT_MAX = 8;
 const SELECT_IDLE = 4;
 // What one ball's play counts toward the end-of-ball bonus
-const freshPerBall = () => ({ bumps: 0, targets: 0, orbits: 0, ramps: 0, trolls: 0, combos: 0, storms: 0, gates: 0 });
+const freshPerBall = () => ({
+  bumps: 0, targets: 0, orbits: 0, ramps: 0, trolls: 0, combos: 0, comboSave: false, storms: 0, gates: 0
+});
 
 // Where the HUD sits in portrait: a row of chips and buttons across the top,
 // the plunger meter / nudge button along the bottom. The machine is framed
@@ -271,6 +274,19 @@ export async function createPinball(container, opts = {}) {
   Object.values(refs.rampArches).forEach((m) => {
     m.material = m.material.clone();
   });
+
+  // Three recessed countdown bands share a draw range and a material.
+  const comboDial = new THREE.RingGeometry(L.bumperR * 1.06, L.bumperR * 1.16, 64, 1, Math.PI / 2);
+  const comboInk = new THREE.MeshBasicMaterial({ color: 0x70ffe5, toneMapped: false });
+  const comboLights = new THREE.Group();
+  for (const bumper of L.bumpers) {
+    const band = new THREE.Mesh(comboDial, comboInk);
+    band.position.set(bumper.x, 0.091, -bumper.y);
+    band.rotation.x = -Math.PI / 2;
+    comboLights.add(band);
+  }
+  comboLights.visible = false;
+  tableGroup.add(comboLights);
 
   /* ---- Cabinet with its DMD, the glass, and the room around it ---- */
   const dmd = new Dmd(THREE, { calm: reduceMotion });
@@ -785,20 +801,41 @@ export async function createPinball(container, opts = {}) {
 
   /* ---- Combos: chained orbit/jackpot shots inside a rolling window ---- */
   function comboShot() {
-    const now = (gameClock.now * 1000);
-    if (now - state.combo.t < 3500) {
-      state.combo.n++;
-      state.perBall.combos++;
-      const pts = addScore(1000 * 2 ** Math.min(state.combo.n - 1, 4));
-      sfx.combo(state.combo.n);
-      dmd.combo(state.combo.n, pts);
-      const lead = state.balls[0];
-      if (lead) pop(`KOMBO ×${state.combo.n}`, lead.x, lead.y + 1.4, 'combo');
-      if (state.combo.n >= 3) fireFlasher(state.combo.n % 2 ? 'left' : 'right', 0.8);
-    } else {
-      state.combo.n = 1;
+    const now = gameClock.now * 1000;
+    const canSave = !state.multiball && !state.mode?.wizard && !state.perBall.comboSave && !state.tilted;
+    const { combo, saveUntil } = advanceCombo(state.combo, now, canSave, state.ballSaveUntil);
+    state.combo = combo;
+    if (combo.n === 1) return;
+    state.perBall.combos++;
+    const pts = addScore(1000 * 2 ** Math.min(combo.n - 1, 4));
+    sfx.combo(combo.n);
+    dmd.combo(combo.n, pts);
+    const lead = state.balls[0];
+    const earned = saveUntil > state.ballSaveUntil;
+    if (lead) pop(earned ? 'BOLLRÄDDNING +3 s' : `KOMBO ×${combo.n}`, lead.x, lead.y + 1.4, 'combo');
+    if (combo.n >= 3) fireFlasher(combo.n % 2 ? 'left' : 'right', 0.8);
+    if (earned) {
+      state.perBall.comboSave = true;
+      state.ballSaveUntil = saveUntil;
+      lampShow('chase', 0x70ffe5, 0.8);
+      say(['TRE I RAD', 'BOLLRÄDDNING +3 s'], { prio: 2, dur: 1.5 });
     }
-    state.combo.t = now;
+  }
+
+  function showCombo(now) {
+    const left = state.phase === 'play' && !state.tilted ? comboTimeLeft(state.combo, now) : 0;
+    comboLights.visible = left > 0;
+    if (!left) {
+      if (!hud.combo.hidden) hud.combo.hidden = true;
+      return;
+    }
+    const { n } = state.combo;
+    comboInk.color.setHex(n === 1 ? 0x73ddfc : n === 2 ? 0xffc235 : 0x70ffe5);
+    comboDial.setDrawRange(0, Math.ceil(left * 64) * 6);
+    hud.combo.hidden = false;
+    const label = `Kombo ×${n}`;
+    if (hud.combo.textContent !== label) hud.combo.textContent = label;
+    hud.combo.style.setProperty('--remaining', left);
   }
 
   /* ---- Mode progress from any scoring event ---- */
@@ -3052,6 +3089,7 @@ export async function createPinball(container, opts = {}) {
     }
 
     driveLamps(now, dtRaw);
+    showCombo(now);
     refs.lamps.update(dtRaw);
 
     // Spinner blade keeps turning and slows down, like real spinner inertia

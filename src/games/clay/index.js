@@ -27,6 +27,7 @@
  * procedural; the only download is Three.js itself.
  */
 
+import { insignia } from '../shared/insignia.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -437,6 +438,13 @@ export async function createClay(container) {
   clayGroup.add(contact);
 
   const r = new Float32Array(N);
+  const strokes = [];
+  let recordingStroke = false;
+  function setPattern(index) {
+    body.pattern = index;
+    hud.pattern.querySelector('small').textContent = ['Slät', 'Vågor', 'Romb'][index];
+    hud.pattern.classList.toggle('decorated', index !== 0);
+  }
   const startLump = (u) => 0.68 - 0.3 * u ** 1.4;
   function resetLump() {
     for (let j = 0; j < N; j++) r[j] = startLump(j / (N - 1));
@@ -710,13 +718,13 @@ export async function createClay(container) {
 
   function showStart() {
     hud.panel.innerHTML = `
-      <div class="lr-kicker">Barcelona · ateljén i skymningen</div>
+      <div class="lr-kicker">${insignia('clay')}Barcelona · ateljén i skymningen</div>
       <h2>Pekkas Lerskulptur</h2>
       <p>Keramikern visar formen — dreja så likt du kan. Dra mot leran för att trycka in, dra utåt för att dra ut.</p>
       <ul class="lr-preview">${PIECES.map((p) => piecePreview(p, false)).join('')}${piecePreview(BONUS, !bests.pokal)}</ul>
       <ul class="fg-steps">
         <li><i style="--c:#5eead4"></i><b>Forma</b> Dra i leran vid rätt höjd. Bandet visar var: varmt — tryck in, kallt — dra ut.</li>
-        <li><i style="--c:#f2c14e"></i><b>Glätta</b> Håll GLÄTTA för att jämna ut kurvorna och ränderna.</li>
+        <li><i style="--c:#f2c14e"></i><b>Glätta</b> Jämna ut kurvorna. ÅNGRA tar tillbaka ett grepp och DEKOR väljer mönster.</li>
         <li><i style="--c:#ff9a5c"></i><b>Bränn</b> Tryck KLAR — ugnen, glasyren och keramikerns dom.</li>
       </ul>
       <div class="lr-cta"><button class="pb-btn" data-act="start">Sätt igång drejskivan</button></div>`;
@@ -784,6 +792,10 @@ export async function createClay(container) {
     state.t = 0;
     state.timeLeft = PIECE_TIME;
     state.bestMatch = 0;
+    strokes.length = 0;
+    recordingStroke = false;
+    hud.undo.disabled = true;
+    setPattern(0);
     state.stars = 0;
     state.wobble = 0;
     state.wobbleWarned = false;
@@ -1072,6 +1084,7 @@ export async function createClay(container) {
     if (!shapePointer.release(event)) return;
     dragging = false;
     brush = null;
+    if (!smoothing && !keySmooth) recordingStroke = false;
   }
 
   function onPointerLeave() {
@@ -1086,6 +1099,7 @@ export async function createClay(container) {
   function clearInput() {
     releaseGesture(canvasHost, shapePointer);
     releaseGesture(hud.smooth, smoothPointer);
+    recordingStroke = false;
     dragging = smoothing = keySmooth = buttonKeySmooth = false;
     brush = hover = null;
     shapingKeys.clear();
@@ -1138,6 +1152,11 @@ export async function createClay(container) {
     if (e.key === '?' && !paused) { e.preventDefault(); setHelp(!helpOpen); return; }
     if (paused || helpOpen) return;
     const onControl = e.target.closest?.('button, a, input, select, textarea');
+    if (state.phase === 'throw' && !e.repeat && (e.code === 'KeyZ' || e.code === 'KeyD')) {
+      e.preventDefault();
+      if (e.code === 'KeyZ') undoStroke(); else changePattern();
+      return;
+    }
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && state.phase === 'throw') {
       e.preventDefault(); releaseGesture(canvasHost, shapePointer);
       keyboardActive = true; shapingKeys.add(e.key); canvasHost.focus({ preventScroll: true });
@@ -1159,6 +1178,7 @@ export async function createClay(container) {
     if (e.key === ' ' || e.key === 'Enter') { buttonKeySmooth = false; smoothing = smoothPointer.active; }
     shapingKeys.delete(e.key);
     if (keyboardActive && !shapingKeys.has('ArrowLeft') && !shapingKeys.has('ArrowRight')) { dragging = false; brush = null; }
+    if (!brush && !smoothing && !keySmooth) recordingStroke = false;
   }
 
   function setHelp(open) {
@@ -1190,6 +1210,8 @@ export async function createClay(container) {
     if (e.target.closest('[data-act="start"]')) startGame();
   });
   hud.next.addEventListener('click', nextPiece);
+  hud.undo.addEventListener('click', undoStroke);
+  hud.pattern.addEventListener('click', changePattern);
   hud.done.addEventListener('click', finishPiece);
   hud.skip.addEventListener('click', () => {
     if (!paused && !helpOpen && state.phase === 'fire') state.fast = true;
@@ -1209,6 +1231,7 @@ export async function createClay(container) {
     if (event.pointerId !== undefined) smoothPointer.release(event);
     else buttonKeySmooth = false;
     smoothing = buttonKeySmooth || smoothPointer.active;
+    if (!brush && !smoothing && !keySmooth) recordingStroke = false;
   };
   hud.smooth.addEventListener('pointerdown', smoothOn);
   hud.smooth.addEventListener('pointerup', smoothOff);
@@ -1475,6 +1498,24 @@ export async function createClay(container) {
    */
   const rShow = new Float32Array(N);
   const touch = { k: 0, j: 0, sign: 1, amp: 0 };
+  function changePattern() {
+    if (!paused && !helpOpen && state.phase === 'throw') setPattern((body.pattern + 1) % 3);
+  }
+  function undoStroke() {
+    if (paused || helpOpen || state.phase !== 'throw' || !strokes.length) return;
+    clearInput();
+    const previous = strokes.pop();
+    r.set(previous.r);
+    body.ring.set(previous.rings);
+    body.wet.set(previous.wet);
+    state.wobble = previous.wobble;
+    touch.k = 0;
+    hud.undo.disabled = !strokes.length;
+    body.update(r);
+    guide.updateDiff(r, 1);
+    renderMatch();
+    canvasHost.focus({ preventScroll: true });
+  }
   function shownProfile(dt) {
     const b = brush && dragging ? brush : null;
     const goal = b ? 1 : 0;
@@ -1563,6 +1604,14 @@ export async function createClay(container) {
       return;
     }
 
+    // One undo unit per continuous gesture, including two-finger smoothing.
+    const active = !!brush || smoothing || keySmooth;
+    if (active && !recordingStroke) {
+      strokes.push({ r: r.slice(), rings: body.ring.slice(), wet: body.wet.slice(), wobble: state.wobble });
+      if (strokes.length > 16) strokes.shift();
+      hud.undo.disabled = false;
+    }
+    recordingStroke = active;
     const moved = applyBrush(dt);
     const working = dragging && brush;
     if (working && state.coached < 1.2) {

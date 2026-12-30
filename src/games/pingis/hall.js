@@ -1560,23 +1560,46 @@ export function buildPaddle(opts = {}) {
   // blade's centre instead is what had the opponent clutching the rubber
   // with the handle swinging free below his hand.
   const wood = standard(0xb08a54, 0.6);
-  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.017, 0.085, 3, 8), wood);
+  const grip = [
+    [0, -0.058], [0.023, -0.056], [0.024, -0.05], [0.018, -0.018],
+    [0.016, 0.016], [0.019, 0.041], [0.024, 0.054], [0, 0.056]
+  ].map(([radius, y]) => new THREE.Vector2(radius, y));
+  const handle = new THREE.Mesh(new THREE.LatheGeometry(grip, 16), wood);
   handle.scale.z = 0.72;
   handle.position.y = -0.048;
   g.add(handle);
-  const butt = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.024, 10), standard(0x7a5a33, 0.55));
+  const walnut = standard(0x603825, 0.55);
+  const butt = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.025, 0.014, 16), walnut);
   butt.scale.z = 0.7;
   butt.position.y = -0.104;
   g.add(butt);
+  // A dark spine let into the maple on both sides, tapering at the throat.
+  const inlay = new THREE.Mesh(new THREE.LatheGeometry(
+    grip.slice(1, -1).map(({ x, y }) => new THREE.Vector2(x + 0.0007, y)), 4, -0.25, 0.5
+  ), walnut);
+  inlay.scale.z = 0.72;
+  inlay.position.copy(handle.position);
+  const other = inlay.clone();
+  other.rotation.y = Math.PI;
+  g.add(inlay, other);
   const neck = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.022), wood);
   neck.position.y = 0.018;
   g.add(neck);
 
   const red = standard(0xffffff, 0.55, { map: rubberTexture(0xc22b35, opts.mark) });
   const black = standard(0xffffff, 0.6, { map: rubberTexture(0x1d2026) });
+  // Rubber, alternating laminated plies and a pale core run around the edge.
+  const edge = new THREE.CylinderGeometry(0.098, 0.098, 0.014, 48, 8);
+  const plies = [0x9c202a, 0xdd603c, 0xf6d9a9, 0x7c452d, 0xffe6b5, 0x7c452d, 0xf6d9a9, 0x545053, 0x181a1d];
+  const colors = new THREE.BufferAttribute(new Float32Array(edge.attributes.position.count * 3), 3);
+  const tint = new THREE.Color();
+  plies.forEach((hex, row) => {
+    tint.setHex(hex);
+    for (let j = 0; j <= 48; j++) colors.setXYZ(row * 49 + j, tint.r, tint.g, tint.b);
+  });
+  edge.setAttribute('color', colors);
   const blade = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.098, 0.098, 0.014, 32),
-    [standard(0xe8dcc8, 0.6), red, black]
+    edge, [standard(0xffffff, 0.6, { vertexColors: true }), red, black]
   );
   blade.rotation.x = Math.PI / 2; // flat faces look along ±z
   blade.scale.x = 0.955; // a real blade is a touch taller than it is wide

@@ -156,14 +156,9 @@
   text-transform: uppercase;
 }
 
-.game-badge::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #7cc2a8;
-  box-shadow: 0 0 8px #7cc2a8;
-}
+.game-badge .arcade-crest { width: 23px; height: 23px; flex: none; }
+.game-card .game-badge { background: #081912d4; color: #ffe3a2; border-color: #f2d48a63; }
+.game-card:focus-visible { outline: 3px solid #f6d280; outline-offset: 4px; }
 
 .game-info {
   position: relative;

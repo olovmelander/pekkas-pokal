@@ -27,6 +27,7 @@ function loadSetup() {
   try {
     const saved = JSON.parse(localStorage.getItem(SETUP_KEY) || '{}');
     return {
+      guide: saved.guide !== false,
       mode: MODES.some(([value]) => value === saved.mode) ? saved.mode : 'race',
       difficulty: LEVELS.some(([value]) => value === saved.difficulty) ? saved.difficulty : 'normal'
     };
@@ -281,14 +282,16 @@ export function createKartHud(game, { track, rivals = [], onEvent = () => {} } =
     /** Start-panel markup for mode and difficulty, pre-filled with the last choice. */
     setupHTML(selected = loadSetup()) {
       const radios = (name, options, value) => options.map(([key, label, note]) => `<label><input type="radio" name="${name}" value="${key}"${key === value ? ' checked' : ''}><span>${label}${note ? `<small>${note}</small>` : ''}</span></label>`).join('');
-      return `<div class="kart-setup"><fieldset class="kart-setup-mode"><legend>Läge</legend>${radios('kart-mode', MODES, selected.mode)}</fieldset><fieldset class="kart-setup-level"><legend>Svårighet</legend>${radios('kart-level', LEVELS, selected.difficulty)}</fieldset></div>`;
+      return `<div class="kart-setup"><fieldset class="kart-setup-mode"><legend>Läge</legend>${radios('kart-mode', MODES, selected.mode)}</fieldset><fieldset class="kart-setup-level"><legend>Svårighet</legend>${radios('kart-level', LEVELS, selected.difficulty)}</fieldset>
+        <label class="kart-guide"><input type="checkbox" name="kart-guide" ${selected.guide !== false ? 'checked' : ''}>
+        <span>Ideallinje · grönt för gas, gult för lyft, rött för broms</span></label></div>`;
     },
     /** Reads (and remembers) the choice from the open panel. */
     readSetup() {
       const fallback = loadSetup();
       const mode = game.root.querySelector('input[name="kart-mode"]:checked')?.value ?? fallback.mode;
       const difficulty = game.root.querySelector('input[name="kart-level"]:checked')?.value ?? fallback.difficulty;
-      const setup = { mode: MODES.some(([value]) => value === mode) ? mode : 'race', difficulty: LEVELS.some(([value]) => value === difficulty) ? difficulty : 'normal' };
+      const setup = { guide: game.root.querySelector('[name="kart-guide"]')?.checked ?? true, mode: MODES.some(([value]) => value === mode) ? mode : 'race', difficulty: LEVELS.some(([value]) => value === difficulty) ? difficulty : 'normal' };
       try { localStorage.setItem(SETUP_KEY, JSON.stringify(setup)); } catch { /* private mode */ }
       return setup;
     },

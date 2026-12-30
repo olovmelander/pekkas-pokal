@@ -9,6 +9,8 @@
  * #/spel/2024 …) so every view, profile, year and game has a link that can
  * be shared, and the back button closes what was opened on top.
  */
+import { insignia } from '../games/shared/insignia.js';
+
 (function () {
   'use strict';
 
@@ -179,6 +181,7 @@
   const GAMES = [
     {
       year: 2011,
+      format: '5 omgångar',
       title: 'Pekkas Fantasy',
       competition: 'Fantasy Premier League',
       tagline: 'Bygg ditt lag, välj kapten och jaga ligaguldet under fem omgångar.',
@@ -190,20 +193,22 @@
     },
     {
       year: 2012,
+      format: 'Race & tid',
       title: 'Pekkas Gokart',
       competition: 'Gokart',
       tagline: 'Tre varv i Varggropen. Hitta bromspunkten, ta innern och vinn loppet.',
       icon: '🏎️',
       colors: ['#ad6335', '#17242b'],
       cover: 'games/kart.webp',
-      coverBlur: 'data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAAAwBACdASoYABEAPxF6uFMsJ6WiqAqpgCIJQAAFzTSyWBM/Tl4uddbuRQAA/sMgnvmgytGrXxrz2zHN7Wx/zQ9YOl7GazpYKlafXGP9YsU8aVGG7Azwrgd/uBc8nMHFNqKuDRd9bYKAAA==',
+      coverBlur: 'data:image/webp;base64,UklGRtQAAABXRUJQVlA4IMgAAADwBACdASoYABEAPslWp02npKOiKAqo8BkJQBfrJAQVoVnpv/2FEzn1PNTabDL6HSAA/sikMHlHgjjEJCqPLdb5EPsg2P79MdehaajlC3oBfvwBRH1+rGjSqIB6zgotkwVznKQ9p9Bup0YPaL/Zy5vHfoliMgVMNboxuwjVzg6ONyzTkbRzDR+p/ipB9esC6MJUP+G3RlEgFyiI/wynTacxI8lec9WYOxxqnQrf9mQ/u7v7knwDZSfvvAFiysv5Ylhj73vDi8AAAA==',
       module: 'src/games/kart/index.js'
     },
     {
       year: 2013,
+      format: '5 grenar',
       title: 'Pekkas Femkamp',
       competition: 'Femkamp',
-      tagline: 'Fem grenar i Kroksta — precision, fart och balans avgör pokalen.',
+      tagline: 'Träna på en gren eller jaga pokalen i hela Krokstas femkamp.',
       icon: '🏅',
       colors: ['#6c8651', '#18291c'],
       cover: 'games/pentathlon.webp',
@@ -212,6 +217,7 @@
     },
     {
       year: 2014,
+      format: '5 grenar',
       title: 'Pekkas Parkmästare',
       competition: 'Mångkamp Uppsala',
       tagline: 'Beerpong, flipcup, boule, krocket och ringkast i Uppsalas gyllene park.',
@@ -223,6 +229,7 @@
     },
     {
       year: 2015,
+      format: '5 grenar',
       title: 'Pekkas Bondespel',
       competition: 'Bondespelen',
       tagline: 'Luftgevär, vedstapling, stövelkast, hästskor och spikning i Billsta.',
@@ -234,6 +241,7 @@
     },
     {
       year: 2016,
+      format: '3 grenar',
       title: 'Pekkas Gårdskamp',
       competition: 'Mångkamp Lundqvist',
       tagline: 'Fäll kubben, sätt discen och håll balansen i Idbyn.',
@@ -245,6 +253,7 @@
     },
     {
       year: 2017,
+      format: '3 etapper',
       title: 'Pekkas Triathlon',
       competition: 'Triathlon',
       tagline: 'Simma, spring och cykla runt Lomsjön — spara kraft till spurten.',
@@ -256,6 +265,7 @@
     },
     {
       year: 2018,
+      format: '3 givar',
       title: 'Pekkas Ambition',
       competition: 'Kortspel Ambition',
       tagline: 'Ett stick för mycket kan kosta segern. Läs bordet på Kungsholmen.',
@@ -267,19 +277,21 @@
     },
     {
       year: 2026,
+      format: 'Drejning',
       title: 'Pekkas Lerskulptur',
       competition: 'Lerskulptur',
-      tagline: 'Dreja tre alster i Barcelona-ateljén — keramikern dömer likheten.',
+      tagline: 'Dreja, dekorera och bränn dina alster i ateljén i Barcelona.',
       icon: '🏺',
       colors: ['#7a3f22', '#170e09'],
       cover: 'games/clay.webp',
       coverBlur:
-        'data:image/webp;base64,UklGRqAAAABXRUJQVlA4IJQAAABwBACdASoYABEAPt1cpUyopSOiMAgBEBuJQBYj5oa2AW9SDyhRXzGqsylzMAD+o3UfRqs+ErfkbmsEIqEzmZ2LUdc5+CbQmjqjf9OBpeTp1bubRPRm/SVEvCukAVUnthB8U0esFnyHsPs6HS9TeQQsm6Bcv/bfgdHnW48CATQJNE9H8F6xZKi2h1VpREe/Ho/HgAAA',
-      coverFocus: '62% 50%',
+        'data:image/webp;base64,UklGRsYAAABXRUJQVlA4ILoAAABQBQCdASoYABEAPslap02npSOiKAqo8BkJYgCdMoR+AdEwbBy5aa6s/2M5VON+nApBFlAA+diWmEEYAjFuy4Veka2me0RKnLtw6t2cGC7wLayzCbDD2B/Lenyf69n16ACJ7yTCqUBdWgJNHQFTRkZ0FecnNsimVQaU4zzLjroF0+JOwpaMYA7YqXrtXCTKX19JTYMX9zT1AkapO5X4sEuZrydtKBBvCrsJGwZ39C6TUIcnhTZzKi8f4AA=',
+      coverFocus: '48% 50%',
       module: 'src/games/clay/index.js'
     },
     {
       year: 2021,
+      format: '3 verk',
       title: 'Pekkas Måleri',
       competition: 'Målning',
       tagline: 'Dra en lapp ur hatten, blanda färgen och låt Hägglund döma.',
@@ -292,6 +304,7 @@
     },
     {
       year: 2019,
+      format: '3 matcher',
       title: 'Pekkas Pingis',
       competition: 'Pingis',
       tagline: 'Olympia i Bredbyn — flicka topspin och slå hela 2019 års pall.',
@@ -305,6 +318,7 @@
     },
     {
       year: 2022,
+      format: '25 duvor',
       title: 'Pekkas Lerduvor',
       competition: 'Skytte',
       tagline: 'PULL! 24 duvor över Arnäsvalls fält — och till sist guldduvan.',
@@ -317,6 +331,7 @@
     },
     {
       year: 2023,
+      format: '3 dueller',
       title: 'Pekkas Fäktning',
       competition: 'Fäktning',
       tagline: 'En garde på pisten i Stockholm — parera, ripostera och stöt dig till pokalen.',
@@ -330,9 +345,10 @@
     },
     {
       year: 2024,
+      format: '3 kast',
       title: 'Pekkas Fiske',
       competition: 'Fisketävling',
-      tagline: 'Sänk draget djupt, kroka storgäddan och fånga allt på vägen upp.',
+      tagline: 'Smyg förbi fisken på vägen ner. Ladda lysdraget och kroka storgäddan.',
       icon: '🎣',
       colors: ['#245e69', '#091317'],
       cover: 'games/fishing.webp',
@@ -342,6 +358,7 @@
     },
     {
       year: 2025,
+      format: '3 bollar',
       title: 'Pekkas Pokal Flipper',
       competition: 'Flipper',
       tagline: 'Ett fullstort flipperspel i 3D. Tre bollar, fem mål och en pokal.',
@@ -3011,7 +3028,7 @@
           <span class="game-emblem" aria-hidden="true">${g.icon}</span>
           <span class="game-shade" aria-hidden="true"></span>
           <span class="game-year-big" aria-hidden="true">${comp.year}</span>
-          <span class="game-badge">Spelbar</span>
+          <span class="game-badge">${insignia(g.module.split('/').at(-2))}${esc(g.format)}</span>
           <span class="game-info">
             <span class="game-comp">${esc(comp.name.trim())}${comp.location ? ` · ${esc(comp.location)}` : ''}</span>
             <span class="game-title">${esc(g.title)}</span>

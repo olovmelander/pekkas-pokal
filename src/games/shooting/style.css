@@ -1420,3 +1420,21 @@
 .sk-ui .pb-info, .sk-ui .pb-mute { width: 44px; height: 44px; }
 .sk-ui .pb-info { right: 112px; }
 .sk-ui[data-paused='true'] *, .sk-ui[data-paused='true'] *::before, .sk-ui[data-paused='true'] *::after { animation-play-state: paused !important; }
+.sk-ui .sk-focus { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom)); min-height: 46px; padding: 8px 18px; border-radius: 30px; border: 1px solid #abe4ef; background: #102731dd; color: #d7faff; font: bold 12px var(--ff-sans,sans-serif); cursor: pointer; touch-action: manipulation; pointer-events: auto; }
+.sk-ui .sk-focus[hidden], .sk-ui .sk-hud:not(.live) .sk-focus { display: none; }
+.sk-ui .sk-focus[aria-pressed="true"] { color: #0f2c30; background: #a7eae8; box-shadow: 0 0 24px #a7eae870; }
+.sk-ui .sk-focus:disabled { opacity: .58; pointer-events: none; }
+.sk-ui .sk-hud.focused::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 80px #1273a35c; border: 2px solid #98f2ff80; pointer-events: none; }
+@media (max-width: 420px) { .sk-ui .sk-focus { left: 7px; padding: 7px 10px; font-size: 10px; } }
+
+.sk-ui.fg-ui .pb-top { right: 164px; }
+.sk-ui .pb-meta { flex: none; }
+.sk-ui .sk-serie { white-space: nowrap; }
+.sk-ui .fg-phase.show:has(~ .pb-toast.show) { opacity: 0; }
+@media (max-width: 415px) {
+  .sk-ui .pb-top { gap: 4px; }
+  .sk-ui .sk-ghost { width: clamp(72px, calc(100vw - 245px), 117px); }
+  .sk-ui .sk-ghost span { letter-spacing: .05em; }
+  .sk-ui .sk-serie { font-size: 9px; letter-spacing: .07em; }
+  .sk-ui .sk-streak { font-size: 1.1rem; }
+}

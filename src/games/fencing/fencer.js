@@ -218,6 +218,16 @@ function buildMask(mats) {
   const back = new THREE.SphereGeometry(1, 20, 12, Math.PI / 2 + FRONT / 2, Math.PI * 2 - FRONT, 0, 2.05);
   back.scale(R[0] * 1.035, R[1] * 1.025, R[2] * 1.035).translate(C[0], C[1], C[2]);
   add(back, mats.pad);
+  // Woven club stripes follow the curved rear padding. The colour matches
+  // the fencer's socks so the two silhouettes stay distinct in a close bind.
+  const straps = [1.18, 1.49].map((start, i) => {
+    const tape = new THREE.SphereGeometry(
+      1, 24, 3, Math.PI / 2 + FRONT / 2, Math.PI * 2 - FRONT, start, i ? 0.065 : 0.21
+    );
+    return tape.scale(R[0] * 1.055, R[1] * 1.05, R[2] * 1.055).translate(...C);
+  });
+  add(mergeGeometries(straps), mats.trim);
+  straps.forEach((strap) => strap.dispose());
   // White padded edge along the bottom of the mesh (where the bib is sewn on)
   const edgeT = 2.6; // the grille's lower edge, from the crown
   const er = Math.sin(edgeT);
@@ -249,7 +259,7 @@ function buildMask(mats) {
 /** The foil in its own space: blade along +x from the fist, bowing towards +y. */
 function buildFoil(mats) {
   const g = new THREE.Group();
-  const bellGeo = new THREE.SphereGeometry(0.06, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2.6);
+  const bellGeo = new THREE.SphereGeometry(0.06, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2.6);
   bellGeo.rotateZ(-Math.PI / 2);
   bellGeo.translate(0.03, 0, 0);
   // The French grip: a slightly curved, tapering handle with the thumb
@@ -275,7 +285,14 @@ function buildFoil(mats) {
   const pommelGeo = new THREE.SphereGeometry(0.016, 10, 6);
   pommelGeo.scale(1.25, 1, 1);
   pommelGeo.translate(-0.092, -0.0042, 0);
-  const bellAll = mergeGeometries([bellGeo.toNonIndexed(), pommelGeo.toNonIndexed()]);
+  // Rolled stainless rim and the blade socket share the bell's draw call.
+  const lip = new THREE.TorusGeometry(0.056, 0.0032, 6, 28);
+  lip.rotateY(Math.PI / 2).translate(0.051, 0, 0);
+  const socket = new THREE.CylinderGeometry(0.009, 0.015, 0.017, 12);
+  socket.rotateZ(-Math.PI / 2).translate(0.096, 0, 0);
+  const bellAll = mergeGeometries([bellGeo, pommelGeo, lip, socket]);
+  lip.dispose();
+  socket.dispose();
   bellGeo.dispose();
   pommelGeo.dispose();
   const bell = new THREE.Mesh(bellAll, mats.steel);
@@ -546,6 +563,7 @@ export class Fencer {
       grille: new THREE.MeshStandardMaterial({
         color: 0x9aa2ae, map: gridTexture(), roughness: 0.42, metalness: 0.7, transparent: true, opacity: 0.84
       }),
+      trim: new THREE.MeshStandardMaterial({ color: sock, roughness: 0.8 }),
       pad: new THREE.MeshStandardMaterial({ color: 0xf1efe8, roughness: 0.7 }),
       // Satin steel: a polished mirror only shows the dark panelling and
       // reads black up close; a little roughness keeps the bell silver
@@ -588,6 +606,7 @@ export class Fencer {
     if (this.person && this.name === name && this.sock === sock) return;
     this.name = name;
     this.sock = sock;
+    this.mats.trim.color.setHex(sock);
     // The new person first, then the old one goes: the shared materials and
     // their shader programs stay alive, so nothing recompiles mid-game
     // Faces, hair and glasses are the person's own (appearanceFor); the kit

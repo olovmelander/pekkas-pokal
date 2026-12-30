@@ -1,6 +1,7 @@
 /** Pekkas Gokart — Varggropen 2012, a three-lap arcade race at golden hour. */
 import { createArcade } from '../shared/arcade.js';
 import { createCircuit, createKart } from './world.js';
+import { createDrivingLine } from './guide.js';
 import { createKartCamera } from './camera.js';
 import { createEffects } from './effects.js';
 import { createKartAudio } from './audio.js';
@@ -35,6 +36,9 @@ export default async function createGokart(container) {
   const track = createCircuit(scene, { reducedMotion: game.reducedMotion, anisotropy: Math.min(8, game.renderer.capabilities.getMaxAnisotropy()), camera });
   const player = newDriver(GRID[PLAYER_SLOT].distance, GRID[PLAYER_SLOT].lane);
   const line = buildRacingLine(track);
+  const drivingLine = createDrivingLine(track, line);
+  scene.add(drivingLine.mesh);
+  let guided = true;
   let brains = [];
   const kart = createKart(0xe9b748, 6, 'Viktor Jones');
   scene.add(kart.root);
@@ -115,24 +119,15 @@ export default async function createGokart(container) {
     [player, ...opponents].forEach((driver) => { driver.held = true; });
   }
 
-  /** Start panel entry point: mode 'race' | 'time', difficulty 'easy' | 'normal' | 'hard'. */
-  function startRace({ mode: nextMode = 'race', difficulty: nextDifficulty = 'normal' } = {}) {
-    mode = nextMode === 'time' ? 'time' : 'race';
-    difficulty = DIFFICULTIES[nextDifficulty] ? nextDifficulty : 'normal';
-    laps = mode === 'time' ? TIME_TRIAL_LAPS : LAPS;
-    placeOnGrid();
-    const seed = (Date.now() % 100000) + 1;
-    brains = RIVALS.map((profile, i) => createBrain(profile, { line, difficulty, seed: seed * 7 + i }));
-    state = 'grid';
-    lightsLit = 0; lightsOut = false; lightsClock = 0; lightsHold = 0.4 + Math.random();
-    jumpStart = false; jumpClock = 0; reaction = null;
+  function resetTrial() {
     trial.ghost = mode === 'time' ? loadGhost() : null;
     trial.bestLap = trial.ghost?.lapTime ?? Infinity;
     trial.delta = trial.lastLap = null; trial.newRecord = false;
     recorder.start();
     ghostKart.root.visible = false;
-    track.setStartLights?.(0, false);
-    resetFeel();
+  }
+
+  function resetTiming() {
     elapsed = 0;
     lap = 1;
     incidents = 0;
@@ -142,6 +137,24 @@ export default async function createGokart(container) {
     lastLap = lapDelta = null;
     previousPosition = mode === 'time' ? 1 : 6;
     placeMessageCooldown = 0;
+  }
+
+  /** Start panel entry point: mode 'race' | 'time', difficulty 'easy' | 'normal' | 'hard'. */
+  function startRace({ mode: nextMode = 'race', difficulty: nextDifficulty = 'normal', guide = true } = {}) {
+    guided = guide;
+    mode = nextMode === 'time' ? 'time' : 'race';
+    difficulty = DIFFICULTIES[nextDifficulty] ? nextDifficulty : 'normal';
+    laps = mode === 'time' ? TIME_TRIAL_LAPS : LAPS;
+    placeOnGrid();
+    const seed = (Date.now() % 100000) + 1;
+    brains = RIVALS.map((profile, i) => createBrain(profile, { line, difficulty, seed: seed * 7 + i }));
+    state = 'grid';
+    lightsLit = 0; lightsOut = false; lightsClock = 0; lightsHold = 0.4 + Math.random();
+    jumpStart = false; jumpClock = 0; reaction = null;
+    resetTrial();
+    track.setStartLights?.(0, false);
+    resetFeel();
+    resetTiming();
     clearControls();
     track.reset();
     interfaceEl.dataset.state = 'racing';
@@ -272,7 +285,7 @@ export default async function createGokart(container) {
       const flying = lapTimes.slice(1), sessionBest = Math.min(...flying);
       game.showPanel({
         eyebrow: 'VARGGROPEN · TIDSKÖRNING', title: trial.newRecord ? 'Nytt varvrekord!' : 'Tidskörningen är klar',
-        body: `<p>Bästa flygande varv <strong>${formatTime(sessionBest)}</strong>${Number.isFinite(trial.bestLap) ? ` · rekord ${formatTime(trial.bestLap)}` : ''}.</p><p>${lapTimes.map((time, index) => `Varv ${index + 1}${index === 0 ? ' (stående start)' : ''} · ${formatTime(time)}`).join('<br>')}</p><p>${trial.newRecord ? 'Spöket kör ditt nya rekordvarv nästa gång.' : 'Spöket visar ditt rekordvarv. Bromsa lite tidigare och gasa tidigare ut ur kurvan.'}</p>${hud.setupHTML({ mode, difficulty })}`,
+        body: `<p>Bästa flygande varv <strong>${formatTime(sessionBest)}</strong>${Number.isFinite(trial.bestLap) ? ` · rekord ${formatTime(trial.bestLap)}` : ''}.</p><p>${lapTimes.map((time, index) => `Varv ${index + 1}${index === 0 ? ' (stående start)' : ''} · ${formatTime(time)}`).join('<br>')}</p><p>${trial.newRecord ? 'Spöket kör ditt nya rekordvarv nästa gång.' : 'Spöket visar ditt rekordvarv. Bromsa lite tidigare och gasa tidigare ut ur kurvan.'}</p>${hud.setupHTML({ mode, difficulty, guide: guided })}`,
         button: 'Kör igen', onStart: () => startRace(hud.readSetup())
       });
       return;
@@ -285,7 +298,7 @@ export default async function createGokart(container) {
     const startNote = jumpStart ? ' Tjuvstarten kostade tid.' : Number.isFinite(reaction) && reaction < 0.3 ? ` Blixtstart på ${reaction.toFixed(2).replace('.', ',')} s.` : '';
     game.showPanel({
       eyebrow: `VARGGROPEN · PLATS ${position} AV 6`, title: podium,
-      body: `<p>Tre varv på <strong>${formatTime(elapsed)}</strong> · snabbaste varv ${formatTime(bestLap)}.</p><p><strong>${finishedScore.toLocaleString('sv-SE')} poäng</strong>${finishedScore > best ? ' · Nytt rekord!' : ` · Rekord ${Math.max(best, finishedScore).toLocaleString('sv-SE')}`}</p><p>${rankings.map((racer, index) => `${index + 1}. ${racer === player ? '<strong>Du</strong>' : racer.full}${racer.finishTime !== null ? ` · ${formatTime(racer.finishTime)}` : ' · på banan'}`).join('<br>')}</p><p>Bromsa före kurvan, träffa kurvans innerkant och gasa när banan öppnar sig.${startNote} ${incidents === 0 ? 'Ren körning — inga sammanstötningar!' : `${incidents} ${incidents === 1 ? 'sammanstötning' : 'sammanstötningar'} under loppet.`}</p>${hud.setupHTML({ mode, difficulty })}`,
+      body: `<p>Tre varv på <strong>${formatTime(elapsed)}</strong> · snabbaste varv ${formatTime(bestLap)}.</p><p><strong>${finishedScore.toLocaleString('sv-SE')} poäng</strong>${finishedScore > best ? ' · Nytt rekord!' : ` · Rekord ${Math.max(best, finishedScore).toLocaleString('sv-SE')}`}</p><p>${rankings.map((racer, index) => `${index + 1}. ${racer === player ? '<strong>Du</strong>' : racer.full}${racer.finishTime !== null ? ` · ${formatTime(racer.finishTime)}` : ' · på banan'}`).join('<br>')}</p><p>Bromsa före kurvan, träffa kurvans innerkant och gasa när banan öppnar sig.${startNote} ${incidents === 0 ? 'Ren körning — inga sammanstötningar!' : `${incidents} ${incidents === 1 ? 'sammanstötning' : 'sammanstötningar'} under loppet.`}</p>${hud.setupHTML({ mode, difficulty, guide: guided })}`,
       button: 'Kör ett nytt race', onStart: () => startRace(hud.readSetup())
     });
   }
@@ -319,6 +332,7 @@ export default async function createGokart(container) {
   function feel(dt, time, info) {
     input.state = info.state;
     updateCamera(dt, time);
+    drivingLine.update(info.player, guided && info.state === 'racing');
     const rivalsOnTrack = info.mode === 'time' ? [] : info.opponents ?? [];
     effects.update(dt, [info.player, ...rivalsOnTrack], camera);
     sound.update(dt, info.player, rivalsOnTrack, info.state);
@@ -335,7 +349,7 @@ export default async function createGokart(container) {
   game.setHUD('VARGGROPEN · 2012', 'Pekkas Gokart', 'Tre varv. Fem rivaler. En pokal.');
   game.showPanel({
     eyebrow: '2012 · VARGGROPEN', title: 'Pekkas Gokart',
-    body: `<p>Varggropens 665 meter långa bana, varm asfalt och fem hungriga rivaler från 2012 års pall.</p>${hud.setupHTML()}<p><strong>Styr ← → / A D. Håll ↑ / W för gas.</strong> Bromsa med ↓ / S / mellanslag före en snäv kurva; står du still och håller bromsen backar karten. Släpp gasen mitt i kurvan så glider baken ut; motstyr för att fånga den. C byter kameravy.</p><p>På telefon håller du GAS och styr med pilknapparna, eller drar med tummen på vänstra halvan. Håll BROMS när du står still för att backa. Slå på AUTOGAS så håller spelet gasen åt dig.</p><p><small>Bansträckningen följer klubbens flygfoto. Exakta höjder och 2012 års markeringar är tolkade.</small></p>`,
+    body: `<p>665 meter på Varggropen. Vänta tills ljusen slocknar.</p>${hud.setupHTML()}<p><b>← → / A D</b> styr. <b>↑ / W</b> gasar. Bromsa med ↓ / S eller mellanslag. Håll bromsen stillastående för att backa. Byt kamera med C.</p><small>På telefon kan du styra med vänster tumme och slå på autogas. Banan följer klubbens flygfoto med tolkade höjder och markeringar.</small>`,
     button: 'Till startlinjen',
     onStart: () => startRace(hud.readSetup())
   });

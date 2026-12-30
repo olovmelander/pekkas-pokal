@@ -95,17 +95,30 @@ export function makeCourseItem(kind) {
   if (kind === 'gate') {
     const buoy = new THREE.ConeGeometry(0.3, 0.65, 16);
     make(buoy, 0xf0b85b, -0.85, 0.23, 0); make(buoy, 0xf0b85b, 0.85, 0.23, 0);
-    const hoop = make(new THREE.TorusGeometry(0.7, 0.045, 7, 32), 0xffdb75, 0, 0.65, 0);
+    const hoop = make(new THREE.TorusGeometry(0.82, 0.062, 8, 48), 0xffdb75, 0, 0.65, 0);
+    for (const x of [-0.85, 0.85]) make(new THREE.CylinderGeometry(0.12, 0.17, 0.1, 12), 0xfffce4, x, 0.35, 0);
     hoop.material.emissive.set(0xb76521); hoop.material.emissiveIntensity = 0.3;
   } else if (kind === 'drink') {
-    make(new THREE.CylinderGeometry(0.15, 0.14, 0.45, 14), 0x7cd6c6, 0, 0.9, 0);
+    const profile = [
+      [0, -0.27], [0.12, -0.27], [0.16, -0.23], [0.16, 0.07], [0.13, 0.1],
+      [0.14, 0.14], [0.14, 0.17], [0.08, 0.23], [0, 0.23]
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const bottle = make(new THREE.LatheGeometry(profile, 16), 0x18966e, 0, 0.9, 0);
+    bottle.material.roughness = 0.25;
+    make(new THREE.CylinderGeometry(0.164, 0.164, 0.16, 16), 0xcaff8c, 0, 0.82, 0);
     make(new THREE.CylinderGeometry(0.08, 0.09, 0.08, 10), 0xf8efd5, 0, 1.16, 0);
     const ring = make(new THREE.TorusGeometry(0.43, 0.025, 6, 22), 0xd9f6c0, 0, 0.9, 0);
     ring.material.emissive.set(0x92ba62);
   } else {
     make(new THREE.ConeGeometry(0.35, 0.85, 10), 0xdf7850, -0.4, 0.38, 0);
     make(new THREE.ConeGeometry(0.35, 0.85, 10), 0xdf7850, 0.4, 0.38, 0);
-    make(new THREE.BoxGeometry(1.25, 0.2, 0.15), 0xf0e4bd, 0, 0.64, 0);
+    make(new THREE.BoxGeometry(1.68, 0.24, 0.15), 0xfff3d9, 0, 0.64, 0);
+    const stripes = make(new THREE.BoxGeometry(0.18, 0.24, 0.015), 0xe54c1a, 0, 0.64, 0.083);
+    const vertices = stripes.geometry.attributes.position;
+    for (let i = 0; i < vertices.count; i++) vertices.setX(i, vertices.getX(i) + vertices.getY(i) * 0.62);
+    for (const x of [-0.64, -0.32, 0.32, 0.64]) {
+      const stripe = stripes.clone(); stripe.position.x = x; group.add(stripe);
+    }
   }
   return group;
 }

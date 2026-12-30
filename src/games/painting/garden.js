@@ -1600,10 +1600,19 @@ export function buildBrush() {
   const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.0095, 0.05, 8), lambert(0xb9b4aa));
   ferrule.position.y = 0.055;
   body.add(ferrule);
+  // Crimped ferrule and gilded bands on the lacquered handle, baked once.
+  const bands = [[0.04, 0xe7ded4], [0.067, 0x786855], [0.073, 0x786855], [0.092, 0xe8b957], [0.101, 0xe8b957]];
+  for (const [y, color] of bands) {
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.0108, 0.0015, 5, 14), lambert(color));
+    lip.rotation.x = Math.PI / 2;
+    lip.position.y = y;
+    body.add(lip);
+  }
   bake(body, { castShadow: false });
   g.add(body);
   const tipMat = lambert(0x888888);
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0105, 0.04, 8), tipMat);
+  const bristles = [[0.009, -0.02], [0.011, -0.012], [0.009, 0.008], [0.005, 0.016], [0, 0.02]];
+  const tip = new THREE.Mesh(new THREE.LatheGeometry(bristles.map(([x, y]) => new THREE.Vector2(x, y)), 14), tipMat);
   tip.rotation.x = Math.PI;
   tip.position.y = 0.012;
   tip.scale.z = 0.55;
