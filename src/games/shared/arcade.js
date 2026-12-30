@@ -3,6 +3,7 @@
  * focus, input cleanup, sound and a deliberately lightweight rendering path.
  */
 import * as THREE from 'three';
+import { insignia } from './insignia.js';
 import { guardRenderer } from './gfx.js';
 import { arcadeEnvironment } from './arcade-lighting.js';
 import { hasCommandModifier, isEditableTarget, isNativeControlTarget, isGameControlTarget } from './keyboard.js';
@@ -18,12 +19,13 @@ export function createArcade(container, options = {}) {
       <header class="arcade-hud"><span class="arcade-label"></span><strong class="arcade-value"></strong><span class="arcade-detail"></span></header>
       <nav class="arcade-tools" aria-label="Spelinställningar"><button type="button" data-tool="sound" aria-label="Stäng av ljud" aria-pressed="false">Ljud på</button><button type="button" data-tool="pause" aria-label="Pausa spelet" aria-pressed="false">Paus</button></nav>
       <div class="arcade-toast" role="status" aria-live="polite"></div>
-      <section class="arcade-overlay"><div class="arcade-panel"><span class="arcade-eyebrow"></span><h2></h2><div class="arcade-body"></div><button type="button" class="arcade-primary"></button><span class="arcade-panel-foot">PEKKAS POKAL · SPELA OM. BLI BÄTTRE.</span></div></section>
+      <section class="arcade-overlay"><div class="arcade-panel">${insignia(id)}<span class="arcade-eyebrow"></span><h2></h2><div class="arcade-body"></div><button type="button" class="arcade-primary"></button><span class="arcade-panel-foot">PEKKAS POKAL · SPELA OM. BLI BÄTTRE.</span></div></section>
       <section class="arcade-pause" hidden><div class="arcade-panel"><span class="arcade-eyebrow">TA ETT ANDETAG</span><h2>Paus</h2><p>Spelet väntar här tills du är redo.</p><button type="button" class="arcade-primary" data-tool="resume">Fortsätt spela</button></div></section>
     </div>`;
   container.append(root);
   const ui = root.querySelector('.arcade-ui');
   const panel = root.querySelector('.arcade-overlay');
+  const primary = panel.querySelector('.arcade-primary');
   const pausePanel = root.querySelector('.arcade-pause');
   const pauseButton = root.querySelector('[data-tool="pause"]');
   const soundButton = root.querySelector('[data-tool="sound"]');
@@ -245,6 +247,7 @@ export function createArcade(container, options = {}) {
         event.preventDefault();
         const next = index < 0 ? (event.shiftKey ? buttons.length - 1 : 0) : (index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
         buttons[next].focus({ preventScroll: true });
+        if (panel.contains(buttons[next])) buttons[next].scrollIntoView({ block: 'nearest' });
       }
       return;
     }
@@ -282,7 +285,7 @@ export function createArcade(container, options = {}) {
     // Space users keep native button focus until they choose to leave it.
     if (event.detail > 0 && panel.hidden && !paused) root.focus({ preventScroll: true });
   });
-  listen(panel.querySelector('button'), 'click', () => {
+  listen(primary, 'click', () => {
     if (paused || dead) return;
     wakeAudio();
     keys.clear();
@@ -296,14 +299,17 @@ export function createArcade(container, options = {}) {
     panel.querySelector('.arcade-eyebrow').textContent = eyebrow;
     panel.querySelector('h2').textContent = heading;
     panel.querySelector('.arcade-body').innerHTML = body;
-    panel.querySelector('button').textContent = button;
+    primary.textContent = button;
     onStart = action;
+    panel.classList.toggle('arcade-opening', heading === title);
     panel.hidden = false;
+    panel.scrollTop = 0;
     renderRequested = true;
     root.classList.add('arcade-has-panel');
     panel.setAttribute('aria-label', heading);
     syncModal();
-    if (!paused) panel.querySelector('button').focus({ preventScroll: true });
+    if (!paused) primary.focus({ preventScroll: true });
+    toastElement.classList.remove('show');
   }
   function syncModal() {
     const modal = paused ? pausePanel : !panel.hidden ? panel : null;

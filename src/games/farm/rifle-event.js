@@ -63,7 +63,11 @@ export function createRifleEvent(ctx) {
     const points = riflePoints(distance);
     score += points;
     const hole = mesh(new THREE.CircleGeometry(0.047, 10), 0x191e1b, hit.x, hit.y, 0.12, board);
-    hole.castShadow = false; marks.push(hole);
+    hole.castShadow = false;
+    const rim = mesh(new THREE.RingGeometry(0.047, 0.078, 14), 0xffdda1, hit.x, hit.y, 0.119, board);
+    rim.castShadow = false;
+    if (marks.length) marks.at(-1).material = ctx.material(0xb79363);
+    marks.push(rim);
     const muzzle = new THREE.Vector3(0, 0.11, -1.6); gun.localToWorld(muzzle);
     const target = new THREE.Vector3(hit.x, hit.y, 0.13); board.localToWorld(target);
     const positions = shotLine.geometry.attributes.position;
@@ -72,7 +76,7 @@ export function createRifleEvent(ctx) {
     cooldown = 0.42;
     y = clamp(y + 0.12, -1.9, 1.9);
     ctx.tone(135, 0.055, 'triangle');
-    ctx.toast(points >= 900 ? 'Mitt i prick!' : `${Math.round(points / 100)} ringpoäng`);
+    ctx.toast(points >= 900 ? 'Mitt i prick!' : `${(points / 100).toFixed(1)} ringpoäng`);
     if (shots >= 10) pending = true;
   }
   return {
@@ -90,7 +94,7 @@ export function createRifleEvent(ctx) {
       gun.rotation.x = (y + driftY) * 0.065;
       gun.position.z = 2.9 + Math.max(0, cooldown - 0.22) * 0.45;
       shotLine.visible = cooldown > 0.28;
-      ctx.hud(`LUFTGEVÄR · ${shots}/10 SKOTT`, 'Dra siktet på tavlan · pilar/WASD · tryck SKJUT', shots / 10);
+      ctx.hud(`LUFTGEVÄR · ${shots}/10 SKOTT${shots ? ` · ${(score / (shots * 100)).toFixed(1)} I SNITT` : ''}`, 'Dra siktet på tavlan · pilar/WASD · tryck SKJUT', shots / 10);
       if (pending && cooldown === 0) { done = true; ctx.finish(score / 10, `Tio skott: ${(score / 1000).toFixed(1)} av 10 i genomsnitt. Siktet rör sig med andningen — välj ögonblicket.`); }
     },
     dispose() { circle.material.dispose(); shotLine.material.dispose(); paperMat.dispose(); paperTexture.dispose(); }

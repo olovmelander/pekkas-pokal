@@ -1,3 +1,5 @@
+import { landingGuide } from './landing-guide.js';
+import { createPractice } from './discipline.js';
 import { createArcade } from './arcade.js';
 import { createPerson, appearanceFor, POSES } from './people.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -9,7 +11,7 @@ import { clamp, precisionScore, jumpScore, hoopCrossing, hurdleHeight, medalFor,
 
 const EVENTS = {
   rings: { title: 'Ringkast', verb: 'HÅLL & SLÄPP', rule: 'Sikta med pilarna. Håll för kraft, släpp för att kasta. Den prickade bågen visar kastet och den vita markören på mätaren visar lagom längd. En ring runt pinnen ger 100 poäng. Tre försök.' },
-  hurdles: { title: 'Häcklopp', verb: 'HOPPA', rule: 'Du springer automatiskt. Hoppa strax före varje häck med mellanslag eller knappen. Sex rena passager ger full pott.' },
+  hurdles: { title: 'Häcklopp', verb: 'HOPPA', rule: 'Du springer automatiskt. Hoppa vid de gröna markeringarna före varje häck med mellanslag eller knappen. Sex rena passager ger full pott.' },
   target: { title: 'Prickkast', verb: 'LÅS SIKTET', rule: 'Siktet rör sig över tavlan. Första trycket låser sidled, andra låser höjd och kastar. Sikta mot mitten. Tre försök.' },
   jump: { title: 'Längdhopp', verb: 'HOPPA', rule: 'Ansatsen går automatiskt. Hoppa precis före den vita plankan. Övertramp ger noll. Tre försök, ditt bästa hopp räknas.' },
   balance: { title: 'Balansgång', verb: 'HÅLL BALANSEN', rule: 'Håll vänster eller höger för att hålla markören i mitten. Vinden skiftar. Klarar du hela stocken utan att falla?' },
@@ -214,11 +216,11 @@ export async function createFieldGames(container, config) {
   const flowers = buildFlowerBorders(THREE, { seed: config.year, park: config.theme === 'park' });
   scene.add(nature.group, flowers.group);
   const people = [], crew = new Map();
-  const athlete = createPerson(appearanceFor('Mikael Hägglund', { detail: 'low', outfit: { top: 'jersey', topColor: 0xd8b35f, bottom: 'shorts', bottomColor: 0x35555b } }));
+  const athlete = createPerson(appearanceFor('Mikael Hägglund', { detail: 'high', outfit: { top: 'jersey', topColor: 0xd8b35f, bottom: 'shorts', bottomColor: 0x35555b } }));
   athlete.root.rotation.y = Math.PI; scene.add(athlete.root); people.push(athlete);
   const spots = [[6.2, -1, -0.8], [-6.2, -1, 0.8], [6.2, -5, -0.8], [-6.2, -5, 0.8], [6.2, 3, -0.9], [-6.2, -8.5, 0.7], [6.1, -14, -0.6]];
   ['Erik Vallgren', 'Per Vikman', 'Viktor Jones', 'Henrik Lundqvist', ...(config.crew || [])].forEach((name, i) => {
-    const p = createPerson(appearanceFor(name, { detail: 'low', outfit: { top: 'polo', bottom: 'shorts' } }));
+    const p = createPerson(appearanceFor(name, { detail: 'low', outfit: { top: 'polo', topColor: [0x294457, 0x944234, 0x537765, 0xe7d9bf][i % 4], bottom: 'shorts' } }));
     const [x, z, turn] = spots[i % spots.length];
     p.root.position.set(x, 0.03, z); p.root.rotation.y = turn;
     scene.add(p.root); people.push(p); crew.set(name, p);
@@ -244,6 +246,7 @@ export async function createFieldGames(container, config) {
   let shot = null, readyAt = 0, target = { x: 0, z: -4 }, runnerZ = 7, jumpAt = -1, jumpData = null;
   let hurdles = [], cleared = 0, balance = 0, balancePoints = 0, falls = 0, stumble = 0;
   let targetAxis = 0, targetX = 0, targetY = 0, croquetHoops = [], hoopIndex = 0, strokes = 0;
+  let windsock;
   let projectile, ringTarget, aimMarker, targetBoard, targetReticle, opponentBall, eventSign, aimDots, croquetClub;
   let custom = null;
   const previewPose = new THREE.Object3D();
@@ -291,7 +294,7 @@ export async function createFieldGames(container, config) {
     showArrows(!['hurdles', 'target', 'jump'].includes(kind));
     action.disabled = kind === 'balance';
     meter.hidden = ['hurdles', 'target', 'jump'].includes(kind); meter.classList.toggle('balance', kind === 'balance');
-    meter.classList.remove('zone', 'plain'); marker.style.width = '';
+    meter.classList.remove('zone', 'plain', 'on-target'); marker.style.width = '';
     fill.style.left = '0'; fill.style.width = '0%'; marker.style.left = '66.67%';
     if (events[kind].create) {
       custom = events[kind].create({
@@ -312,6 +315,10 @@ export async function createFieldGames(container, config) {
       if (kind === 'rings') {
         projectile = mesh(new THREE.TorusGeometry(0.46, 0.07, 10, 32), '#e5b84d', 0, 1.1, 6.3, eventWorld, 0.35);
         projectile.rotation.x = Math.PI / 2;
+        for (let i = 0; i < 4; i++) {
+          const wrap = mesh(new THREE.TorusGeometry(0.46, 0.076, 8, 6, 0.35), '#9e4334', 0, 0, 0, projectile);
+          wrap.rotation.z = i * Math.PI / 2;
+        }
         ringTarget = new THREE.Group(); eventWorld.add(ringTarget);
         pole(0.075, 1.1, '#e7d19a', 0, 0.55, 0, ringTarget);
         pole(0.08, 0.18, '#cd7f59', 0, 1.02, 0, ringTarget);
@@ -319,6 +326,10 @@ export async function createFieldGames(container, config) {
         const ring = mesh(new THREE.TorusGeometry(0.9, 0.025, 6, 40), '#ead9ab', 0, 0.04, 0, ringTarget); ring.rotation.x = Math.PI / 2;
       } else {
         projectile = ball(0.23, kind === 'boule' ? '#d5b765' : '#ce704e', 0, 0.24, 7, eventWorld, kind === 'boule' ? 0.65 : 0);
+        for (const offset of [-0.08, 0, 0.08]) {
+          const seam = mesh(new THREE.TorusGeometry(Math.sqrt(0.23 ** 2 - offset ** 2), 0.009, 5, 28), kind === 'boule' ? '#705237' : '#f8eab9', 0, offset, 0, projectile);
+          seam.rotation.x = Math.PI / 2;
+        }
         if (kind === 'boule') {
           ringTarget = new THREE.Group(); eventWorld.add(ringTarget);
           // The small wooden jack needs a stable silhouette against the gravel,
@@ -339,12 +350,14 @@ export async function createFieldGames(container, config) {
             return { ...h, group: g, glow };
           });
           croquetClub = new THREE.Group(); eventWorld.add(croquetClub);
-          box(0.7, 0.25, 0.25, '#80583b', 0, 0.2, 0, croquetClub);
+          const mallet = pole(0.135, 0.72, '#a77745', 0, 0.23, 0, croquetClub);
+          mallet.rotation.z = Math.PI / 2;
+          for (const x of [-0.29, 0.29]) pole(0.141, 0.06, '#ecc67c', x, 0.23, 0, croquetClub).rotation.z = Math.PI / 2;
           pole(0.035, 1.6, '#bb965f', 0, 0.9, 0, croquetClub);
           croquetClub.position.set(0.4, 0, 7.55);
         }
       }
-      aimMarker = mesh(new THREE.TorusGeometry(0.28, 0.025, 6, 30), '#faf2bd', 0, 0.06, -4, eventWorld); aimMarker.rotation.x = Math.PI / 2;
+      aimMarker = landingGuide(eventWorld, 0.41);
     }
     if (kind === 'target') {
       targetBoard = new THREE.Group(); targetBoard.position.set(0, 2.8, -5); eventWorld.add(targetBoard);
@@ -364,6 +377,11 @@ export async function createFieldGames(container, config) {
       if (kind === 'hurdles') {
         hurdles = [3, -0.7, -4.4, -8.1, -11.8, -15.5].map((z) => {
           const g = new THREE.Group(); g.position.z = z; eventWorld.add(g);
+          // Highlight the safe take-off interval on the runway itself.
+          for (const x of [-1.23, 1.23]) {
+            box(0.20, 0.012, 1.36, '#76cdb2', x, 0.082, z + 1.15, eventWorld).castShadow = false;
+            box(0.22, 0.012, 0.06, '#fff3bd', x, 0.09, z + 1.15, eventWorld).castShadow = false;
+          }
           for (const x of [-1.1, 1.1]) pole(0.045, 0.75, '#ece5ca', x, 0.4, 0, g);
           box(2.4, 0.15, 0.14, '#ede5c7', 0, 0.8, 0, g);
           for (const x of [-0.8, 0, 0.8]) box(0.32, 0.16, 0.15, '#b85f4b', x, 0.8, 0, g);
@@ -379,6 +397,14 @@ export async function createFieldGames(container, config) {
       }
     }
     if (kind === 'balance') {
+      // The wind sock follows the same gust that pushes the walker.
+      pole(0.04, 3.2, '#54493e', -1.6, 1.6, -8, eventWorld);
+      windsock = new THREE.Group();
+      eventWorld.add(windsock); windsock.position.set(-1.6, 3.12, -8);
+      for (let i = 0; i < 5; i++) {
+        const panel = new THREE.CylinderGeometry(0.23 - i * 0.028, 0.202 - i * 0.028, 0.28, 12, 1, true);
+        mesh(panel, i % 2 ? '#f5f2d5' : '#dd593b', 0, -0.14 - i * 0.28, 0, windsock);
+      }
       box(0.72, 0.5, 21, '#a38050', 0, 0.55, -2, eventWorld);
       for (const z of [8, -12.5]) box(2.4, 0.22, 1.7, '#8b6a49', 0, 0.18, z, eventWorld);
       for (const x of [-1.7, 1.7]) for (let z = 7; z >= -12; z -= 3) {
@@ -397,21 +423,34 @@ export async function createFieldGames(container, config) {
       croquetHoops.forEach((h, i) => { h.glow.visible = i === hoopIndex; });
     }
   }
+  const disciplines = config.events.map((key) => ({ kind: key, name: events[key].title }));
+  const practice = createPractice(a, config.id, disciplines, 100, (index) => {
+    eventIndex = index; total = 0; results = [];
+    showEvent();
+  });
   function updateHUD() {
-    if (custom) { a.setHUD('POÄNG', total, custom.detail()); return; }
+    const value = practice.active ? events[kind].title : total;
+    const label = practice.active ? 'Träning' : 'POÄNG';
+    if (custom) { a.setHUD(label, value, custom.detail()); return; }
     const detail = kind === 'croquet' ? `Bågar ${hoopIndex}/3 · Slag ${strokes}/6` : ['hurdles', 'balance'].includes(kind) ? `${events[kind].title} · ${eventIndex + 1}/${config.events.length}` : `Försök ${Math.min(attempt + 1, 3)}/3 · Gren ${eventIndex + 1}/${config.events.length}`;
-    a.setHUD('POÄNG', total, detail);
+    let status = detail;
+    if (practice.active) {
+      if (['hurdles', 'balance'].includes(kind)) status = config.location;
+      else if (kind !== 'croquet') status = `Försök ${Math.min(attempt + 1, 3)}/3`;
+    }
+    a.setHUD(label, value, status);
   }
+
   function intro() {
     state = 'menu'; controls.hidden = true; setupEvent();
     a.showPanel({ eyebrow: `${config.year} · ${config.location} · Arkadtolkning`, title: config.title,
-      body: `${config.events.length} grenar, en pokal. ${config.events.map((k) => events[k].title).join(' · ')}. Korta rundor med precision, rytm och balans. ${config.note || 'Delgrenarna är nygjorda för arkaden; den historiska grenlistan är inte dokumenterad.'} Rekord: ${a.loadBest() || 0} poäng.`,
-      button: 'TILL FÖRSTA GRENEN', onStart: showEvent });
+      body: `<p>${config.note || 'Fem grenar i Kroksta. Delgrenarna är skapade för arkaden.'} Cuprekord ${a.loadBest()} poäng.</p>${practice.menu()}`,
+      button: 'Spela hela femkampen', onStart: showEvent });
   }
   function showEvent() {
     setupEvent(); state = 'briefing'; controls.hidden = true;
-    a.showPanel({ eyebrow: `Gren ${eventIndex + 1} av ${config.events.length}`, title: events[kind].title,
-      body: events[kind].rule, button: 'JAG ÄR REDO', onStart: () => {
+    a.showPanel({ eyebrow: practice.active ? 'Träning · upp till 100 p' : `Gren ${eventIndex + 1} av ${config.events.length}`, title: events[kind].title,
+      body: events[kind].rule + (['rings', 'boule', 'croquet'].includes(kind) ? '<small>Grönt sikte visar ett lyckat kast eller slag. Håll inne för att välja längd.</small>' : ''), button: 'JAG ÄR REDO', onStart: () => {
         a.hidePanel(); state = 'play'; time = 0; controls.hidden = false; hint.textContent = instruction();
         (kind === 'balance' ? left : action).focus({ preventScroll: true });
       } });
@@ -429,6 +468,9 @@ export async function createFieldGames(container, config) {
     state = 'result'; cancelInput(); controls.hidden = true;
     const earned = clamp(Math.round(score), 0, 100); total += earned; results.push(earned); updateHUD();
     a.tone(earned >= 70 ? 880 : 440, 0.25, 'sine');
+    if (practice.result(eventIndex, earned, custom ? custom.summary() : points.length ?
+      `Försök · ${points.join(' / ')} p` : kind === 'hurdles' ? `${cleared} av 6 rena hopp` :
+        kind === 'croquet' ? `${hoopIndex} av 3 bågar på ${strokes} slag` : `${falls} fall på stocken`)) return;
     const last = eventIndex === config.events.length - 1;
     a.showPanel({ eyebrow: `${earned >= 80 ? 'En mästarinsats' : earned >= 50 ? 'Snyggt jobbat' : 'Nästa försök sitter'} · ${earned}/100 poäng`,
       title: `${events[kind].title} klar`, body: `<div class="field-result-number">${earned}<small>av 100 poäng</small></div><p>${points.length ? `Försöken: ${points.join(' · ')} poäng. ` : ''}${custom ? custom.summary() : kind === 'balance' ? `${falls} fall. Små korrigeringar hjälper dig att hålla mitten.` : kind === 'jump' ? 'Ditt bästa av tre hopp räknas. Avståndet mäts från plankan.' : kind === 'croquet' ? `${hoopIndex} av 3 bågar på ${strokes} slag.` : `Totalt ${total} poäng i tävlingen.`}</p>`,
@@ -613,7 +655,10 @@ export async function createFieldGames(container, config) {
         const idealPower = kind === 'croquet' ? clamp01((Math.hypot(target.x - start.x, target.z - start.z) + 0.7 - 2) / 7) : clamp01((start.z - target.z - 3) / 12);
         const previewPower = holding ? chargePower(charge) : idealPower;
         const end = kind === 'croquet' ? croquetEnd(start, aim, previewPower) : { x: aim + wind, z: start.z - (3 + previewPower * 12) };
-        aimMarker.position.set(end.x, 0.075, end.z);
+        const inRange = kind === 'croquet' ? hoopCrossing(start, end, target)
+          : Math.hypot(end.x - target.x, end.z - target.z) <= (kind === 'rings' ? 0.45 : 0.92);
+        aimMarker.aim(end.x, end.z, inRange);
+        meter.classList.toggle('on-target', holding && inRange);
         aimMarker.visible = !shot;
         marker.style.left = `${idealPower * 100}%`;
         aimDots.visible = !shot && time >= readyAt;
@@ -625,7 +670,8 @@ export async function createFieldGames(container, config) {
         aimDots.instanceMatrix.needsUpdate = true;
       }
       if (!shot && time >= readyAt) {
-        hint.textContent = holding ? `${Math.round(chargePower(charge) * 100)} % kraft · släpp vid den vita markören` : kind === 'croquet' ? `Båge ${hoopIndex + 1}/3 · ${6 - strokes} slag kvar · följ den prickade linjen` : `Sikta ← → · ${kind === 'rings' ? `vind ${wind > 0 ? '→' : '←'}` : 'närmast lillen ger bonus'} · håll & släpp`;
+        const cue = meter.classList.contains('on-target') ? 'Släpp nu!' : 'följ siktet';
+        hint.textContent = holding ? `${Math.round(chargePower(charge) * 100)} % kraft · ${cue}` : kind === 'croquet' ? `Båge ${hoopIndex + 1}/3 · ${6 - strokes} slag kvar · följ den prickade linjen` : `Sikta ← → · ${kind === 'rings' ? `vind ${wind > 0 ? '→' : '←'}` : 'närmast lillen ger bonus'} · håll & släpp`;
       }
     }
     if (kind === 'target' && !shot) {
@@ -637,9 +683,20 @@ export async function createFieldGames(container, config) {
       shot.t += dt; const k = clamp01(shot.t / shot.duration);
       projectile.position.lerpVectors(shot.from, shot.to, k);
       if (kind !== 'croquet') projectile.position.y += Math.sin(k * Math.PI) * (kind === 'target' ? 0.5 : 3.3);
-      projectile.rotation.y += dt * 5;
+      if (kind === 'croquet' || kind === 'boule') {
+        const roll = dt / (shot.duration * 0.23);
+        projectile.rotation.x += (shot.to.z - shot.from.z) * roll;
+        projectile.rotation.z -= (shot.to.x - shot.from.x) * roll;
+      } else if (kind === 'rings') projectile.rotation.z += dt * 5;
+      else projectile.rotation.y += dt * 5;
       if (k >= 1) {
         const result = shot; shot = null;
+        if (kind === 'target') {
+          // Leave each dart on the board so the player can read the group.
+          const dart = pole(0.045, 0.53, '#393c37', result.to.x, result.to.y - 2.8, 0.55, targetBoard);
+          dart.rotation.x = Math.PI / 2;
+          box(0.18, 0.035, 0.23, '#ae4735', result.to.x, result.to.y - 2.8, 0.77, targetBoard);
+        }
         if (kind === 'croquet') {
           if (result.pass) {
             hoopIndex++; confetti(result.to); a.toast('Genom bågen!'); a.tone(780, 0.16, 'sine');
@@ -683,6 +740,7 @@ export async function createFieldGames(container, config) {
       } else athlete.root.position.set(0, 0.05, runnerZ);
     } else if (kind === 'balance') {
       const gust = (Math.sin(time * 1.7) * 0.34 + Math.sin(time * 0.6 + 1) * 0.22) * Math.min(1, 0.45 + time / 10);
+      windsock.rotation.z = Math.atan(gust * 6);
       balance += (gust + balance * 0.4 + direction * 1.25) * dt;
       if (Math.abs(balance) > 1) { falls++; balance = Math.sign(balance) * 0.45; stumble = 0.8; a.toast('Oj! Upp på stocken igen.'); a.tone(170, 0.1, 'triangle'); }
       stumble = Math.max(0, stumble - dt);
@@ -694,7 +752,13 @@ export async function createFieldGames(container, config) {
       hint.textContent = `${Math.ceil(Math.max(0, 18 - time))} s kvar · ${falls} fall · vind ${gust > 0 ? '→' : '←'}`;
       if (time >= 18) finishEvent(balancePoints / 18 * 100);
     } else {
-      athlete.setPose(holding ? POSES.ready(t) : POSES.idle(t));
+      const pose = holding || shot ? POSES.ready(t) : POSES.idle(t);
+      if (holding || shot) {
+        const swing = shot ? Math.min(1, shot.t * 4) : 0;
+        pose.upperArmR = [0.48 - 1.9 * swing, 0, -0.22];
+        pose.forearmR = [-0.6 + 0.4 * swing, 0, 0];
+      }
+      athlete.setPose(pose);
     }
     athlete.update(dt, t);
   });

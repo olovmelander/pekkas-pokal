@@ -4,7 +4,7 @@
    Top left: place, lap, time, live delta. Top right: map and standings.
    Top centre: start lights and banners. Bottom: speedometer between the controls. */
 .kart-game { --kart-gold: #f8c969; --kart-top: max(14px, env(safe-area-inset-top)); --kart-side-w: 150px; --kart-map-h: 118px; --kart-edge: clamp(14px, 2vw, 22px); }
-.kart-game.kart-driving .arcade-hud { visibility: hidden; }
+.kart-game.kart-driving .arcade-hud { display: none; }
 .kart-game .arcade-toast { top: 27%; }
 .kart-interface { position: absolute; inset: 0; pointer-events: none; color: #fff7e6; font-family: var(--font-body, sans-serif); }
 .kart-interface[data-state='menu'] :is(.kart-controls, .kart-dashboard, .kart-autogas, .kart-view, .kart-steer-zone, .kart-steer-knob) { visibility: hidden; }
@@ -204,3 +204,6 @@
   .kart-setup { grid-template-columns: 1.4fr 1fr; gap: 12px; margin: 10px 0 4px; }
   .kart-setup label span { min-height: 44px; padding: 6px 8px; font-size: 13px; }
 }
+.kart-setup .kart-guide { display: flex; grid-column: 1 / -1; align-items: center; gap: 9px; }
+.kart-setup .kart-guide input { position: static; opacity: 1; width: 18px; height: 18px; accent-color: #efc767; }
+.kart-setup .kart-guide span, .kart-setup .kart-guide input:checked + span { padding: 6px 0; min-height: 34px; background: none; font-size: 11px; border: 0; box-shadow: none; text-align: left; }

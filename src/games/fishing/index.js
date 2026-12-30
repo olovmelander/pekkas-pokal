@@ -26,7 +26,7 @@
 import * as THREE from 'three';
 import { createGameClock } from '../shared/game-clock.js';
 import { hasCommandModifier } from '../shared/keyboard.js';
-import { dodgeMultiplier, bottomReward, tapRadiusNdc, isPerfectCatch } from './rules.js';
+import { dodgeMultiplier, bottomReward, tapRadiusNdc, isPerfectCatch, hookContact, lureCharges } from './rules.js';
 import { guardRenderer, RenderWatchdog, gfxNotice, precompile } from '../shared/gfx.js';
 import { Sfx } from './audio.js';
 import { SPECIES, JUNK, fishAssets, Shoal, spawnJunk, disposeAssets, speciesSvg } from './species.js';
@@ -482,6 +482,7 @@ export async function createFishing(container) {
     caught: [],
     combo: 0,
     dodges: 0,
+    charges: 0,
     mult: 1,
     tapChain: 0,
     reelChain: 0,
@@ -595,6 +596,8 @@ export async function createFishing(container) {
   function renderMult() {
     const show = state.mult > 1 && (state.phase === 'drop' || state.phase === 'reel');
     hud.mult.textContent = `×${state.mult.toFixed(1).replace(/\.0$/, '')}`;
+    if (show && state.charges) hud.mult.dataset.lure = `Lysdrag ×${state.charges}`;
+    else delete hud.mult.dataset.lure;
     hud.mult.classList.toggle('show', show);
     hud.mult.classList.toggle('hot', state.mult >= 4);
     if (state.rec) state.rec.peakMult = Math.max(state.rec.peakMult, state.mult);
@@ -658,6 +661,7 @@ export async function createFishing(container) {
     state.caught = [];
     state.combo = 0;
     state.dodges = 0;
+    state.charges = 0;
     state.mult = 1;
     state.tapChain = 0;
     state.reelChain = 0;
@@ -699,7 +703,9 @@ export async function createFishing(container) {
     if (near) {
       state.rec.near++;
       sfx.nearMiss();
-      popScore('SNÄVT!', f.mesh.position, 'near');
+      const charges = lureCharges(state.rec.near);
+      popScore(charges > state.charges ? 'LYSDRAG +1' : 'SNÄVT!', f.mesh.position, 'near');
+      state.charges = charges;
       glow.burst(state.lureX, -state.depth, 0.3, 10, 3, { color: 0x9ff3ff, size: 0.18, life: 0.45 });
       // Time catches its breath for a moment as the fish slides past
       kick(0.18, 55, 1.2);
@@ -745,6 +751,7 @@ export async function createFishing(container) {
     } else if (reason === 'junk') {
       toast(`${fish ? fish.sp.name : 'Skräp'} … inga poäng.`);
       state.mult = 1;
+      state.charges = 0;
     } else if (fish) {
       announce('KROKAD!', fish.sp.name);
     }
@@ -1346,9 +1353,14 @@ export async function createFishing(container) {
       const dz = m.position.z;
       const rx = (reeling ? 1.15 : 0.95) * size + 0.32;
       const ry = (reeling ? 0.85 : 0.62) * size + 0.3;
-      if (Math.abs(dx) < rx && Math.abs(dy) < ry && Math.abs(dz) < 1.0) {
+      const contact = hookContact(dx, rx, reeling, state.charges);
+      if (contact && Math.abs(dy) < ry && Math.abs(dz) < 1.0) {
         if (reeling) {
           if (f.junk) continue;
+          if (contact === 'glow') {
+            state.charges--;
+            glow.burst(state.lureX, y, 0.2, 12, 3.5, { color: 0x8ffff1, size: 0.2, life: 0.42 });
+          }
           catchOne(f, false);
         } else if (f.junk) {
           f.caught = true;
@@ -2001,6 +2013,7 @@ export async function createFishing(container) {
     const lureOn = state.phase === 'drop' || state.phase === 'reel' || !!state.castOut || hanging;
     const floatOn = (state.phase === 'idle' || state.phase === 'over') && !eyeUnder;
     lure.userData.show(lureOn, lureGlow);
+    lure.userData.charge(state.phase === 'reel' ? state.charges : 0, reduceMotion ? 0 : t);
     boat.userData.bobber.visible = floatOn;
     line.visible = lureOn || floatOn;
     if (!line.visible) line.userData.live = false;

@@ -10,6 +10,7 @@
  * backbox, where a pinball player looks for it.
  */
 
+import { insignia } from '../shared/insignia.js';
 import { fmtScore } from './dmd.js';
 import { BOARD_SHOWN } from './scores.js';
 
@@ -40,6 +41,7 @@ export function buildHud(root, { touch }) {
         </div>
       </section>
 
+      <div class="pbf-combo" id="pbf-combo" hidden></div>
       <div class="pbf-goal" id="pbf-goal"><i></i><span id="pbf-goal-text"></span></div>
 
       <section class="pbf-right">
@@ -87,6 +89,7 @@ export function buildHud(root, { touch }) {
           <p class="pbf-help-sub">Spelet är pausat · inga bollar eller bonussekunder går förlorade</p>
           <ul class="pbf-help-list">
             <li><i style="--c:#f2c14e"></i><b>Ramper</b> Kungsvägen (vänster mynning) och Vallgraven (hårt skott i höger orbit) — kedjar kombos och räknas som varv.</li>
+            <li><i style="--c:#70ffe5"></i><b>Kombo</b> Träffa nästa skott innan ringarna slocknar (3,5 s). Tre i rad i vanligt spel ger tre sekunder extra bollräddning en gång per boll.</li>
             <li><i style="--c:#7c8cf8"></i><b>Vänster orbit</b> Snurran ger poäng per varv. Skjut den inom tre sekunder efter avfyrningen för SUPER skill shot.</li>
             <li><i style="--c:#f26d8d"></i><b>P-O-K-A-L</b> Fäll alla fem målen så tänds grenstart: porten öppnas, och när bollen når pokalen (eller vänster orbit) väntar den i borgen medan du väljer gren med flipprarna.</li>
             <li><i style="--c:#8b93ad"></i><b>Borgen</b> Tre smällar spräcker porten och fäller vindbryggan. Skjut pokalen medan den ligger nere: BORGEN STORMAD (10 000 och mer för varje gång). Två stormningar tänder EXTRA BOLL på Kungsvägen.</li>
@@ -114,6 +117,7 @@ export function buildHud(root, { touch }) {
     modeTask: $('pbf-mode-task'),
     modeTime: $('pbf-mode-time'),
     modeBar: $('pbf-mode-bar'),
+    combo: $('pbf-combo'),
     goal: $('pbf-goal'),
     goalText: $('pbf-goal-text'),
     sheet: $('pbf-sheet'),
@@ -167,7 +171,7 @@ export function startSheet({ touch, board }) {
     : 'Mellanslag startar · ← → flippar · N nudgar';
   return `
     <h2 class="pbf-port-only">Pekkas Pokal <span>Flipper</span></h2>
-    <h2 class="pbf-land-only">Lägg i en krona</h2>
+    <h2 class="pbf-land-only">${insignia('pinball')}Lägg i en krona</h2>
     <ol class="pbf-steps">
       <li><b>1</b><span>${touch ? 'Håll fingret och släpp' : 'Håll och släpp mellanslag'} — skjut ut bollen</span></li>
       <li><b>2</b><span>Fäll P-O-K-A-L, skjut in i borgen och välj gren</span></li>

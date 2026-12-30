@@ -95,10 +95,14 @@ function createStack(ctx) {
         active.position.x = Math.sin(time * (1.4 + level * 0.065)) * 3.4 + support.x * 0.25;
         active.rotation.z = Math.sin(time * 3) * 0.025;
       }
-      const aligned = Math.abs(active.position.x - support.x) <= 0.14;
+      const projection = stackPlacement(support, { x: active.position.x, width: support.width });
+      const aligned = projection.perfect;
       landingGuide.position.set(support.x, baseY + level * 0.58 + 0.3, -2); landingGuide.scale.x = support.width;
-      guideMaterial.color.set(aligned ? 0xa9e4ad : 0xf3d493); guideMaterial.opacity = aligned ? 0.6 : 0.25;
-      hud(`${level} lager · ${(level * 0.58).toFixed(1)} m`, `${Math.ceil(Math.max(0, 30 - elapsed))} s · ${!dropping && aligned ? 'MITT ÖVER — SLÄPP!' : 'släpp ovanför den ljusa stödytan'}`, 1 - elapsed / 30);
+      guideMaterial.color.set(aligned ? 0xa9e4ad : projection.stable ? 0xf3d493 : 0xf18770);
+      guideMaterial.opacity = aligned ? 0.6 : 0.34;
+      const guidance = aligned ? 'Mitt över – släpp!' : projection.stable
+        ? `${Math.round(projection.width / support.width * 100)} % stöd` : 'Utanför stödet';
+      hud(`${level} lager · ${(level * 0.58).toFixed(1)} m`, `${Math.ceil(Math.max(0, 30 - elapsed))} s · ${dropping ? 'På väg ner' : guidance}`, 1 - elapsed / 30);
       if (elapsed >= 30) end();
     },
     down() {
@@ -129,9 +133,23 @@ function createHammer(ctx) {
   cylinder(0.065, 1.6, 0xaf8252, 0, 0.8, 0, mallet);
   box(0.78, 0.36, 0.38, 0x596360, 0, 1.65, 0, mallet).material = ctx.material(0x596360, .64);
   box(0.18, 0.39, 0.41, 0xb8beba, -0.36, 1.65, 0, mallet).material = ctx.material(0xb8beba, .8);
-  box(0.075, 0.5, 0.22, 0xd3bc8b, 0, 0.45, 0.001, mallet);
+  cylinder(0.093, 0.66, 0x512d22, 0, 0.38, 0, mallet);
+  for (const y of [0.08, 0.65, 1.44]) cylinder(0.099, 0.046, 0xdaaa50, 0, y, 0, mallet);
+  for (const z of [-0.125, 0.125]) {
+    const claw = box(0.36, 0.105, 0.13, 0x596360, 0.49, 1.53, z, mallet);
+    claw.rotation.z = -0.48;
+  }
   const ring = mesh(new THREE.TorusGeometry(0.4, 0.045, 8, 36), 0xefcf70, -2.4, 1.74, -1.7);
   ring.rotation.x = -Math.PI / 2;
+  const idleRing = ring.material, perfectRing = ctx.material(0x75edb4);
+  // Pivot the grip so the flat striking face lands squarely on the nail.
+  function poseHammer(nail, swing) {
+    const angle = 0.75 + swing * (Math.PI / 2 - 0.75);
+    const s = Math.sin(angle), c = Math.cos(angle);
+    mallet.rotation.z = angle;
+    mallet.position.set(nail.position.x + s * 1.65 + c * 0.45,
+      nail.position.y + 0.97 + (1 - swing) * 1.05 - c * 1.65 + s * 0.45, -1.7);
+  }
   const chips = new THREE.Group(); group.add(chips);
   const particles = [];
   for (let i = 0; i < 12; i++) {
@@ -166,19 +184,17 @@ function createHammer(ctx) {
       phase = (Math.sin(time * 4.8) + 1) / 2;
       const nail = nails[strikeAt >= 0 ? struckIndex : Math.min(completed, 4)];
       ring.position.x = nail.position.x;
-      ring.scale.setScalar(0.85 + Math.sin(time * 5) * 0.08);
+      ring.scale.setScalar(0.72 + Math.abs(phase - 0.5) * 0.84);
+      ring.material = strikeAt < 0 && cooldown === 0 && nailStrike(phase).perfect ? perfectRing : idleRing;
       if (strikeAt >= 0) {
         const progress = (elapsed - strikeAt) / 0.32;
         // The head descends onto the selected nail before the strike is scored.
         const swing = Math.sin(Math.min(1, progress) * Math.PI);
-        const angle = 0.15 + (1 - swing) * 0.6;
-        mallet.rotation.z = angle;
-        mallet.position.set(nail.position.x + Math.sin(angle) * 1.65, nail.position.y + 0.93 + (1 - swing) * 1.2 - Math.cos(angle) * 1.65, -1.7);
+        poseHammer(nail, swing);
         if (!applied && progress >= 0.5) { applied = true; hit(); }
         if (progress >= 1) strikeAt = -1;
       } else {
-        mallet.rotation.z = 0.75;
-        mallet.position.set(nail.position.x + Math.sin(0.75) * 1.65, nail.position.y + 2.13 - Math.cos(0.75) * 1.65, -1.7);
+        poseHammer(nail, 0);
       }
       particles.forEach((p) => {
         if (p.life <= 0) { p.mesh.visible = false; return; }

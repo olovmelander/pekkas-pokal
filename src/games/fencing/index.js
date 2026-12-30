@@ -37,7 +37,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { guardRenderer, postTarget, addSanitize, RenderWatchdog, gfxNotice, precompile } from '../shared/gfx.js';
 import { Sfx } from './audio.js';
-import { takeFeint, openingRemaining, hasAttackPriority, attackIsOutOfTurn, claimTouch, canParry } from './combat-rules.js';
+import { timedParry, takeFeint, openingRemaining, hasAttackPriority, attackIsOutOfTurn, claimTouch, canParry } from './combat-rules.js';
 import { isActionButtonEvent } from './input.js';
 import { hasCommandModifier } from '../shared/keyboard.js';
 import { Fencer, Animator, P, POSE_LEN } from './fencer.js';
@@ -411,6 +411,7 @@ export async function createFencing(container) {
   const shake = { power: 0 };
   let helpOpen = false;
   let gameTime = 0;
+  let guardChanged = -Infinity, perfectParry = false;
 
   const opp = () => OPPONENTS[state.round];
 
@@ -551,7 +552,7 @@ export async function createFencing(container) {
     state.myTouches = 0;
     state.foeTouches = 0;
     state.streak = 0;
-    state.stats = { parries: 0, ripostes: 0, feints: 0, bestStreak: 0 };
+    state.stats = { perfect: 0, parries: 0, ripostes: 0, feints: 0, bestStreak: 0 };
     state.lastTouch = null;
     rec.n = 0;
     rec.events.length = 0;
@@ -582,6 +583,7 @@ export async function createFencing(container) {
     state.phaseT = 0;
     hud.setMode('duel');
     state.readyStep = 0;
+    guardChanged = -Infinity; perfectParry = false;
     meS.pose = 'guard';
     meS.t = 0;
     meS.resolved = false;
@@ -949,10 +951,12 @@ export async function createFencing(container) {
     }
   }
 
-  function resolveAiAttack() {
+  function resolveAiAttack(duelStep) {
     foe.tipWorld(tipAi);
     if (canParry(meS.pose, meS.line, ai.line)) {
-      // Parried! The Nidhogg rule: same line blocks
+      perfectParry = timedParry(meS.pose, meS.line, ai.line, gameTime + duelStep - guardChanged);
+      if (perfectParry) state.stats.perfect++;
+      guardChanged = -Infinity;
       ai.pose = 'stagger';
       ai.t = 0;
       meS.pose = 'parry';
@@ -962,8 +966,12 @@ export async function createFencing(container) {
       // Sparks where the blades actually meet: a little short of the tip
       me.midWorld(v3).lerp(tipAi, 0.5);
       clash(v3, 1);
+      if (perfectParry) {
+        flashes.fire(v3, new THREE.Color(0.6, 2.4, 3.2), 0.95, 0.41);
+        sparks.burst(v3, { n: 16, speed: 2.6, color: new THREE.Color(0.5, 2.4, 3), life: 0.52, width: 0.016 });
+      }
       addScore(25, v3.clone().setY(v3.y + 0.3), 'PARAD +25', 'teal');
-      hud.call('PARAD!', 'teal');
+      hud.call(perfectParry ? 'PERFEKT PARAD!' : 'PARAD!', 'teal');
       hud.sub('RIPOSTERA — STÖT!', 'gold');
       coach('parried', '<b>Nu!</b> Motståndaren vacklar — tryck <b>STÖT</b> för ripost.', 2600);
     } else {
@@ -1022,7 +1030,7 @@ export async function createFencing(container) {
       case 'attack': {
         if (!ai.resolved && ai.t >= o.attackDur * 0.7) {
           ai.resolved = true;
-          if (state.phase === 'live') resolveAiAttack();
+          if (state.phase === 'live') resolveAiAttack(dt);
         }
         if (ai.t >= o.attackDur + 0.12) {
           ai.pose = 'recover';
@@ -1137,6 +1145,7 @@ export async function createFencing(container) {
     if (helpOpen) return;
     if (state.phase !== 'live' && state.phase !== 'ready' && state.phase !== 'intro') return;
     if (i === meS.line) return;
+    guardChanged = state.phase === 'live' && ai.pose === 'attack' ? gameTime : -Infinity;
     meS.line = i;
     hud.setLine(i);
     sfx.step();
@@ -1633,7 +1642,8 @@ export async function createFencing(container) {
     const live = state.phase === 'live';
     const opening = live ? openingRemaining(ai.pose, ai.t) : 0;
     if (opening > 0) {
-      hud.cue(ai.pose === 'stagger' ? 'RIPOST · STÖT NU' : 'ÖPPEN LINJE · STÖT', 'open', opening / openingRemaining(ai.pose, 0));
+      const timed = ai.pose === 'stagger' && perfectParry;
+      hud.cue(timed ? 'PERFEKT · RIPOST!' : ai.pose === 'stagger' ? 'RIPOST · STÖT NU' : 'ÖPPEN LINJE · STÖT', timed ? 'perfect' : 'open', opening / openingRemaining(ai.pose, 0));
     } else if (live && (ai.pose === 'telegraph' || ai.pose === 'attack')) {
       const covered = canParry(meS.pose, meS.line, ai.shownLine);
       const duration = ai.pose === 'telegraph' ? ai.tele || opp().telegraph : opp().attackDur * 0.7;
@@ -1725,6 +1735,11 @@ export async function createFencing(container) {
       dt *= 0.04;
     }
 
+    // Stretch only the beginning of a perfect parry. Both actors and the
+    // displayed opening advance together, including the player's thrust.
+    if (state.phase === 'live' && perfectParry && ai.pose === 'stagger' && ai.t < 0.26) {
+      dt -= Math.min(dt, (0.26 - ai.t) * 2) * 0.5;
+    }
     const ph = state.phase;
     const ctxMe = { dist: HOME * 2, oppPx: foe.pose[P.px], lines: foe.lines, front: foe.front };
     const ctxAi = { dist: HOME * 2, oppPx: me.pose[P.px], lines: me.lines, front: me.front };

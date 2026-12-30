@@ -1382,3 +1382,23 @@
 .lr-ui .lr-overlay.show {
   transition: opacity var(--t-med), visibility 0s;
 }
+.lr-ui .lr-tool:disabled { opacity: .46; cursor: default; }
+.lr-ui .lr-tool.decorated { color: #ffe193; border-color: #ffce75; background: #663d24e0; }
+@media (max-width: 560px), (max-height: 500px) {
+  .lr-ui .lr-tools { gap: 5px; }
+  .lr-ui .lr-tool { font-size: clamp(9px, 2.6vw, 11px); padding: 6px clamp(6px,2.4vw,14px); letter-spacing: .03em; min-width: 47px; }
+  .lr-ui .lr-tool small { letter-spacing: .04em; }
+}
+
+@media (max-width: 399px) {
+  .lr-ui .lr-top { gap: 5px; left: 10px; right: 205px; }
+  .lr-ui .lr-timer { font-size: 17px; }
+  .lr-ui .pb-hi { font-size: 8px; letter-spacing: .06em; }
+  .lr-ui .lr-task { max-width: min(185px, 60%); }
+  .lr-ui .lr-task-name { font-size: 14px; }
+  .lr-ui .lr-chips { left: 0; top: 146px; }
+}
+@media (max-width: 344px) {
+  .lr-ui .pb-score { font-size: 20px; }
+  .lr-ui .lr-timer { font-size: 15px; }
+}

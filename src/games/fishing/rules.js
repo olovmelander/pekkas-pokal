@@ -20,3 +20,18 @@ export function tapRadiusNdc(width, height) {
 export function isPerfectCatch(caught, tapped) {
   return caught > 0 && tapped === caught;
 }
+
+/** A pair of close passes stores a single extra hook on the way back up. */
+export function lureCharges(nearMisses) {
+  return Math.min(3, Math.max(0, Math.floor(nearMisses / 2)));
+}
+
+export const LURE_REACH = 0.95;
+
+/** No charge is spent when the ordinary hook could reach the fish. */
+export function hookContact(dx, radius, reeling, charges) {
+  const distance = Math.abs(dx);
+  if (distance < radius) return 'hook';
+  if (reeling && charges > 0 && distance < radius + LURE_REACH) return 'glow';
+  return null;
+}

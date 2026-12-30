@@ -40,7 +40,7 @@ import { createPost } from './post.js';
 import { guardRenderer, RenderWatchdog, gfxNotice, precompile } from '../shared/gfx.js';
 import { buildHud, MEDAL_NAMES } from './hud.js';
 import { movementKey, sampleFlick } from './input.js';
-import { POINTS_TO_WIN, canReturnBall, matchWinner, playerServes, winBonus } from './rules.js';
+import { placementTarget, hitsTarget, POINTS_TO_WIN, canReturnBall, matchWinner, playerServes, winBonus } from './rules.js';
 import { hasCommandModifier, isEditableTarget, isNativeControlTarget } from '../shared/keyboard.js';
 
 /** Fill the whole stage on desktop; the camera reframes per aspect. */
@@ -499,6 +499,20 @@ export async function createPingis(container) {
   marker.userData = { t: 0 };
   scene.add(marker);
 
+  // The gold target is on the far half. The spin-coloured landing marker
+  // on the near half continues to show the opponent's incoming bounce.
+  let zone = placementTarget(0), placed = false;
+  const target = new THREE.Group();
+  target.rotation.x = -Math.PI / 2;
+  for (const [inner, outer, opacity] of [[0, 0.93, 0.15], [0.93, 1, 0.9], [0.22, 0.32, 0.85]]) {
+    const ink = new THREE.MeshBasicMaterial({
+      color: 0xffd268, transparent: true, opacity, depthWrite: false, toneMapped: false
+    });
+    target.add(new THREE.Mesh(new THREE.RingGeometry(inner, outer, 48), ink));
+  }
+  target.visible = false;
+  scene.add(target);
+
   const trail = new Trail();
   const swooshMe = new Swoosh();
   const swooshFoe = new Swoosh();
@@ -887,6 +901,10 @@ export async function createPingis(container) {
         label = `ESS! +${hud.fmt(pts)}`;
         state.stats.aces++;
       }
+      if (placed) {
+        pts += 75;
+        label += ' · PLACERING +75';
+      }
       addScore(pts, ball.position, label);
       sfx.point();
       callout(why || (smashWin ? 'SMASH!' : ace ? 'SERVE-ESS!' : 'DIN POÄNG'), smashWin || ace ? 'gold' : 'win');
@@ -1142,6 +1160,13 @@ export async function createPingis(container) {
       snd('bounce');
       onBounce(b.pos, true);
 
+      if (!placed && state.phase === 'rally' && hitsTarget(b, zone)) {
+        placed = true;
+        if (renderOn) {
+          rings.spawn(target.position, target.children[0].material.color, 0.48, 0.42);
+          hud.toast('Guldringen! Vinn bollen för +75');
+        }
+      }
       const onAiSide = b.pos.z < 0;
       const receiverSide = b.lastHitter === 'me' ? onAiSide : !onAiSide;
       if (b.serving && !receiverSide) {
@@ -1287,6 +1312,10 @@ export async function createPingis(container) {
 
   function onBeginPoint() {
     state.rallyTier = 0;
+    zone = placementTarget(state.serves);
+    placed = false;
+    target.position.set(zone.x, T.height + 0.004, zone.z);
+    target.scale.setScalar(zone.radius);
     dead.on = false;
     if (!renderOn) return;
     hud.showKeys(touchHints-- > 0);
@@ -2355,6 +2384,7 @@ export async function createPingis(container) {
     }
     trail.update(dt * (replaying ? 0.4 : 1), camera.position);
 
+    target.visible = !placed && (state.phase === 'serve' || state.phase === 'rally');
     /* Landing marker fades after it has done its job */
     if (marker.visible) {
       marker.userData.t += dt;

@@ -323,7 +323,10 @@ export async function createPainting(container) {
    * warm tint inside the region and a glowing outline found by comparing
    * each texel with its neighbours — no per-frame canvas redraw, no upload.
    */
-  const selUniforms = { uPulse: { value: 0 } };
+  let proof = true;
+  const selUniforms = {
+    uPulse: { value: 0 }, uProof: { value: 0 }, uPaint: { value: new THREE.Color() }
+  };
   const artMat = new THREE.MeshStandardMaterial({
     map: artTex, bumpMap: surfTex, bumpScale: 1.6, roughnessMap: surfTex,
     roughness: 1, metalness: 0, envMapIntensity: 0.55,
@@ -334,16 +337,20 @@ export async function createPainting(container) {
   artMat.onBeforeCompile = (shader) => {
     shader.uniforms.uSelMap = { value: selTex };
     shader.uniforms.uSelTexel = { value: new THREE.Vector2(2 / ART_W, 2 / ART_H) };
-    shader.uniforms.uPulse = selUniforms.uPulse;
+    Object.assign(shader.uniforms, selUniforms);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uSelMap;\nuniform vec2 uSelTexel;\nuniform float uPulse;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uSelMap;\nuniform vec2 uSelTexel;\nuniform float uPulse;\nuniform float uProof;\nuniform vec3 uPaint;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec4 pmSel = texture2D( uSelMap, vMapUv );
         vec2 pmT = uSelTexel * 1.6;
         float pmAvg = 0.25 * ( texture2D( uSelMap, vMapUv + vec2( pmT.x, 0.0 ) ).r + texture2D( uSelMap, vMapUv - vec2( pmT.x, 0.0 ) ).r
           + texture2D( uSelMap, vMapUv + vec2( 0.0, pmT.y ) ).r + texture2D( uSelMap, vMapUv - vec2( 0.0, pmT.y ) ).r );
         float pmEdge = clamp( abs( pmSel.r - pmAvg ) * 5.0, 0.0, 1.0 );
-        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0, 0.84, 0.48 ), pmSel.r * ( 0.12 + 0.14 * uPulse ) );
+        // A non-destructive proof on the linen. Keep its weave and the gold
+        // edge, but remove the warm hue shift while judging a colour.
+        vec3 pmSample = uPaint * (0.78 + 0.45 * diffuseColor.g);
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0, 0.84, 0.48 ), pmSel.r * ( 1.0 - uProof ) * ( 0.12 + 0.14 * uPulse ) );
+        diffuseColor.rgb = mix( diffuseColor.rgb, pmSample, pmSel.r * uProof );
         diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0, 0.97, 0.9 ), pmSel.g * 0.16 );`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3( 1.0, 0.68, 0.22 ) * pmEdge * ( 0.5 + 0.5 * uPulse );`)
@@ -779,7 +786,11 @@ export async function createPainting(container) {
     hud.meterFill.style.width = `${((1 - acc) * 100).toFixed(1)}%`;
     hud.meterMark.style.left = `${(acc * 100).toFixed(1)}%`;
     hud.meter.dataset.zone = !has ? 'none' : match ? 'hot' : acc > 0.62 ? 'warm' : 'cold';
+    selUniforms.uProof.value = proof && has ? 1 : 0;
+    selUniforms.uPaint.value.setRGB(...mixed, THREE.SRGBColorSpace);
     hud.chip.classList.toggle('match', match);
+    hud.chip.setAttribute('aria-pressed', String(proof));
+    hud.apply.querySelector('span').textContent = has ? `MÅLA +${paintPoints(acc, match ? state.streak + 1 : 0)}` : 'MÅLA';
     hud.apply.classList.toggle('ready', match);
     if (prevDE != null && has) {
       const d = prevDE - advice.dE;
@@ -944,6 +955,18 @@ export async function createPainting(container) {
 
   /* ---- Painting --------------------------------------------------------- */
 
+  function toggleProof() {
+    if (paused || helpOpen || state.phase !== 'paint') return;
+    proof = !proof;
+    renderMix();
+    toast(proof ? 'Färgprov på duken' : 'Färgprovet dolt');
+  }
+
+  function paintPoints(acc, streak) {
+    const mult = streak ? 1 + 0.25 * Math.min(streak - 1, 6) : 1;
+    return Math.round((120 + acc * acc * 680) * mult);
+  }
+
   function applyPaint() {
     if (paused || helpOpen || state.phase !== 'paint' || state.selected < 0) return;
     if (!total()) {
@@ -967,10 +990,9 @@ export async function createPainting(container) {
     } else {
       state.streak = 0;
     }
-    const mult = hit ? 1 + 0.25 * Math.min(state.streak - 1, 6) : 1;
     // ΔE under about 6 is a colour nobody would call wrong; past 55 it is
     // simply a different colour, so that is where the points run out.
-    const pts = Math.round((120 + acc * acc * 680) * mult);
+    const pts = paintPoints(acc, state.streak);
     setScore(state.score + pts);
     const an = analyse(work).regions[idx];
     const at = canvasPoint(an.cx, an.cy);
@@ -1499,6 +1521,8 @@ export async function createPainting(container) {
       else if (state.phase === 'reveal') nextFromReveal();
       else if (state.phase === 'idle' && hud.overlay.dataset.card === 'start') startGame();
       else if (state.phase === 'over' && hud.overlay.dataset.card === 'final') startGame();
+    } else if (e.code === 'KeyV') {
+      e.preventDefault(); toggleProof();
     } else if (e.key.toLowerCase() === 'w') {
       e.preventDefault(); wipe();
     } else if (e.key.toLowerCase() === 'z' || e.key === 'Backspace') {
@@ -1570,6 +1594,8 @@ export async function createPainting(container) {
   });
   on(hud.galleryBack, 'click', closeGallery);
   on(hud.zoomClose, 'click', openGallery);
+  on(hud.chip, 'pointerdown', (event) => event.preventDefault());
+  on(hud.chip, 'click', toggleProof);
   on(hud.apply, 'click', applyPaint);
   on(hud.wipe, 'click', wipe);
   on(hud.undo, 'click', undo);

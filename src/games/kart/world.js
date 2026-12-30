@@ -69,6 +69,18 @@ export function createKart(color, number = 1, name = 'Viktor Jones') {
     part(roundedBox(0.15, 0.16, 0.5, 0.06), paint, side * 1.06, 0.36, -1.0);
     rod([side * 0.55, 0.33, -1.12], [side * 0.55, 0.33, -0.9], 0.02);
   }
+  // Bumper inserts and a rear plate identify the driver from chase view.
+  part(roundedBox(0.51, 0.32, 0.055, 0.022), plastic, 0, 0.455, -1.346);
+  const tail = new THREE.MeshStandardMaterial({ color: 0x9e1811, emissive: 0xff2411, emissiveIntensity: 0.15 });
+  for (const side of [-1, 1]) {
+    part(roundedBox(0.52, 0.09, 0.034, 0.012), plastic, side * 0.62, 0.38, -1.35);
+    for (let i = 0; i < 3; i++) {
+      part(new THREE.BoxGeometry(0.13, 0.045, 0.018), tail, side * (0.46 + i * 0.16), 0.38, -1.37);
+    }
+    for (let i = 0; i < 3; i++) {
+      part(new THREE.BoxGeometry(0.055, 0.018, 0.20), plastic, side * 0.74, 0.498, 0.19 - i * 0.19, 0, side * 0.4);
+    }
+  }
   // Moulded seat shell.
   part(sideProfile([[-0.08, 0.58], [-0.14, 0.46], [-0.52, 0.36], [-0.72, 0.42], [-0.8, 0.86], [-0.72, 0.88], [-0.64, 0.6], [-0.54, 0.52], [-0.13, 0.6]], 0.4, 0.035), plastic, 0, 0, 0);
   // Engine on the driver's right: block, finned barrel, air box, chain guard.
@@ -96,7 +108,7 @@ export function createKart(color, number = 1, name = 'Viktor Jones') {
     plates.push(plate);
   }
   const nose = new THREE.PlaneGeometry(0.3, 0.2); nose.rotateX(-Math.PI / 2 + 0.13); nose.translate(0, 0.508, 1.2);
-  plates.push(nose);
+  plates.push(nose, new THREE.PlaneGeometry(0.442, 0.267).rotateY(Math.PI).translate(0, 0.455, -1.377));
   const plateMesh = new THREE.Mesh(mergeGeometries(plates), numbers); plates.forEach(g => g.dispose());
   detail.add(plateMesh);
 
@@ -210,6 +222,7 @@ export function createKart(color, number = 1, name = 'Viktor Jones') {
     setDriverLean(x = 0, forward = 0) {
       manualLean = THREE.MathUtils.clamp(Number(x) || 0, -1, 1);
       manualNod = THREE.MathUtils.clamp(Number(forward) || 0, 0, 1);
+      tail.emissiveIntensity = manualNod > 0.2 ? 2.8 : 0.15;
       manualFor = 0.25;
     },
     /** A translucent, non-shadowing ghost (time trial). */

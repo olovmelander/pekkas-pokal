@@ -1,8 +1,7 @@
 # Arkaden 2011–2026
 
-Alla 15 genomförda tävlingsår har nu ett spel. De åtta nya spelen täcker
-2011–2018. 2020 var inställt och har inget spel. År, plats och deltagarnamn
-kommer från `competition-data.csv`; påhittade delgrenar och förkortade
+Alla 15 genomförda tävlingsår har ett spel. 2020 var inställt och har inget spel. År, plats och deltagarnamn
+kommer från `competition-data.csv`. Påhittade delgrenar och förkortade
 regelverk markeras som arkadtolkningar i spelen.
 
 | År | Spel | Gameplay | Research och avgränsningar |
@@ -17,7 +16,7 @@ regelverk markeras som arkadtolkningar i spelen.
 | 2018 | Pekkas Ambition | Tre givar med kortbyte, färgtvång, tvåans specialregel och taktisk stickpoäng | [Ambition](../src/games/ambition/research.md) |
 | 2019 | Pekkas Pingis | Servar, skruv och bollväxlingar genom en turnering | Ursprungligt spel, uppdaterad pekstyrning och spinnåterkoppling |
 | 2021 | Pekkas Måleri | Blanda pigment, måla tre verk och få juryns bedömning | Ursprungligt spel, förbättrad palett, paus och mobilvy |
-| 2022 | Pekkas Skytte | Lerduvor, framförhållning och precision i en skjutserie | Ursprungligt spel, tangentbordssikte och pausade fördröjningar |
+| 2022 | Pekkas Lerduvor | Lerduvor, framförhållning och precision i en skjutserie | Ursprungligt spel, tangentbordssikte och pausade fördröjningar |
 | 2023 | Pekkas Fäktning | Gardering, finter, parader och riposter | Ursprungligt spel, korrigerad AI-fint och tydligare öppningsfönster |
 | 2024 | Pekkas Fiske | Välj väg på djupet, bygg multiplikator och fånga fisken i tunnan | Ursprungligt spel, rättade bonusar, fångstflöde och paus |
 | 2025 | Pekkas Flipper | Fäll mål, välj grenar, lås bollar och spela multiball | Ursprungligt spel, samordnad aktiv speltid och robust flipperstyrning |
@@ -28,7 +27,9 @@ regelverk markeras som arkadtolkningar i spelen.
 Spelen använder samma Three.js r187, svenska gränssnitt, förgyllda typografi,
 helskärmsvy, hashadresser och `create(container, opts) → { destroy() }` som de
 befintliga spelen. Korten i arkaden visar stillbilder från själva spelen.
-Alla modeller och ljud skapas i webbläsaren; inget bildpaket behövs under spel.
+Spelen ritar miljöerna i webbläsaren. Lerskulptur laddar också en lokal
+3D-modell av keramikern. Varje spel har ett eget emblem och en kort
+beskrivning av spelformatet i arkaden.
 Three.js laddas som tidigare från CDN i den publicerade versionen.
 
 `src/games/shared/arcade.js` sköter renderingslivscykel, storleksändring,
@@ -47,13 +48,35 @@ paus i de äldre spelen; annars stängs spelet via webbplatsen.
 Hållna kontroller släpps vid paus, fokusförlust och avbrutna pekgester.
 Kort- och managerspel använder riktiga fokusbara HTML-knappar för läsbarhet.
 
+## Spelguide och ändringar
+
+I mångkamperna 2013–2016 går det att träna alla 18 grenar var för sig.
+Välj en gren på startskärmen, spela om den direkt eller byt gren efter
+resultatet. Grenrekord sparas lokalt både vid träning och tävling under
+`pp-<id>-event-<gren>`. Bara en avslutad tävling kan ge ett nytt totalrekord.
+
+| År | Vad spelaren behöver kunna bedöma | Så fungerar det i spelet |
+| --- | --- | --- |
+| 2011 | När ett byte lönar sig | Jämför nästa match med upp till tre omgångar på transfermarknaden. Trippelkapten gäller bara första matchen. Numrerade tröjor visar startfemman. |
+| 2012 | Var det är dags att bromsa | Slå på ideallinjen. Gröna pilar betyder gas, gula betyder släpp gasen och röda betyder bromsa. Kartarna har bromsljus. |
+| 2013 | Var kastet landar och när hoppet ska börja | Markeringar på marken visar kastbanans slut och avstampet. Vindstruten hjälper dig hålla balansen. |
+| 2014 | Skillnaden mellan en träff och en kantstuds | Följ siktet i boule och krocket, läs av träffläget i beerpong och tajma vändningen i flipcup. |
+| 2015 | Hur nästa försök kan förbättras | Se träffbilden på tavlan, följ kastbanan och läs av stödet under veden. Hammaren visar var slaget landar. |
+| 2016 | När det är säkert att fälla kungen | Rött sikte varnar för en för tidig kungaträff. Korgkastet visar vindens inverkan och stocken lutar med balansen. |
+| 2017 | När det lönar sig att spurta | Ta tre portar eller flaskor i följd för 1,5 sekunders fri spurt. Tiden förbrukas när du spurtar. En kollision kostar reserven. |
+| 2018 | Vilka kort som redan spelats | Öppna **Stick & regler** för att se avslutade stick, vinnare och poäng i given. Kortens valör syns även i bildmotiven. |
+| 2019 | Vart returen ska styras | Sikta på guldringen på bortre bordshalvan. Träffa den och vinn bollen för 75 extra poäng. Ringen på din sida visar motståndarens retur. |
+| 2021 | Hur blandningen ser ut på duken | Tryck på färgprovet eller **V** för att växla förhandsvisning. Målarknappen visar poängen innan du lägger färgen. |
+| 2022 | När ett svårt kast behöver extra tid | Välj **Fokus** eller **F** före kastet. Varje serie börjar med en laddning. En rökboll laddar om. |
+| 2023 | När motståndaren är öppen för ripost | Byt till rätt gard under de sista 0,18 sekunderna före träffen. En perfekt parad saktar ned tiden. |
+| 2024 | Vilka fiskar som är värda en snäv passage | Två snäva passager laddar lysdraget. Upp till tre lysande pärlor ger extra räckvidd på vägen upp. |
+| 2025 | Hur länge kombon lever | Ringen räknar ned 3,5 sekunder mellan skotten. Tre i rad i vanligt spel ger tre extra sekunders bollräddning en gång per boll. |
+| 2026 | Hur en ändring påverkar formen | Ångra upp till 16 drag med **Z**. Växla mellan slät yta, vågor och romber med **D**. Dekoren följer med genom bränningen och påverkar inte poängen. |
+
 ## Kvalitetsgenomgång av samtliga spel
 
-Den andra genomgången omfattar alla 15 spel, deras faktiska interaktioner och
-hur gränssnittet ryms på dator och telefon. De nya spelen har fått fler
-miljödetaljer, tydligare kameror och återkoppling. De äldre spelens mer
-detaljerade grafik har behållits och deras konkreta kontroll- och flödesproblem
-har rättats.
+Webbläsartesterna täcker start, paus, återupptagning och avslut på dator
+och i två mobilformat. Följande moment är särskilt viktiga vid provspel.
 
 - **Fantasy och Ambition:** bättre beslutsunderlag, uppdelad mobilmarknad,
   kommande matcher, taktiska AI-val, kortförhandsvisning med bekräftelse,
@@ -154,6 +177,16 @@ kontroll som hindrar spelstatus från att överlappa rubriken i liggande format.
 ```sh
 GAME_YEARS=2018 GAME_PROFILES=phone npm run test:games
 GAME_URL=http://localhost:8080/pekkas-pokal/ npm run test:games
+```
+
+Kör följande med Vites utvecklingsserver igång för att prova grenval,
+grenrekord, återgång till tävling samt färgprov och övergångar i Måleri.
+De här två testerna hoppar över själva ritningen av 3D-scenen för att
+kontrollera spellogiken. Använd även `npm run test:games` för grafiken.
+
+```sh
+GAME_URL=http://localhost:8000/ node scripts/check-arcade-practice.mjs
+GAME_URL=http://localhost:8000/ node scripts/check-painting-transitions.mjs
 ```
 
 Enhetstesterna täcker poängregler, lagbudget, tillåtna kort, kompletta

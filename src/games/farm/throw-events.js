@@ -1,3 +1,4 @@
+import { landingGuide } from '../shared/landing-guide.js';
 import { clamp, bootTrajectory, bootRange, horseshoePoints } from './rules.js';
 
 export function createThrowEvent(kind, ctx) {
@@ -45,7 +46,9 @@ export function createThrowEvent(kind, ctx) {
     const ring = mesh(new THREE.TorusGeometry(0.65, 0.035, 6, 36), 0xf4d37d, 0, 0.06, 0, stake); ring.rotation.x = Math.PI / 2;
     const sand = cylinder(1.65, 0.05, 0xc5b583, 0, 0.025, 0, stake); sand.castShadow = false;
   }
-  const marker = mesh(new THREE.TorusGeometry(0.28, 0.027, 5, 24), 0xffedbd, 0, 0.05, -6, group); marker.rotation.x = Math.PI / 2;
+  const marker = landingGuide(group, 0.43);
+  const bestLine = boot && box(6.6, 0.022, 0.12, 0x9fe5ca, 0, 0.066, 0, group);
+  if (bestLine) bestLine.visible = false;
   const arcGeometry = new THREE.BufferGeometry(); arcGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(19 * 3), 3));
   const arcMaterial = new THREE.LineDashedMaterial({ color: 0xe7dbaa, transparent: true, opacity: 0.45, dashSize: 0.3, gapSize: 0.2 });
   const arc = new THREE.Line(arcGeometry, arcMaterial); arc.frustumCulled = false; group.add(arc); arc.visible = boot;
@@ -69,7 +72,7 @@ export function createThrowEvent(kind, ctx) {
       ctx.tone(210, 0.1, 'triangle');
     },
     cancel() { holding = false; },
-    dispose() { arcMaterial.dispose(); },
+    dispose() { arcMaterial.dispose(); marker.disposeInk(); },
     step(dt, time, input) {
       if (done) return;
       if (phase === 'aim') {
@@ -77,7 +80,19 @@ export function createThrowEvent(kind, ctx) {
         else aim = clamp(aim + input.direction * dt * 0.55, -1, 1);
         if (holding) { charge += dt; power = 0.08 + 0.92 * (0.5 - Math.cos(charge * 2.2) * 0.5); }
         marker.visible = !boot;
-        marker.position.set(aim * 4.5, 0.06, 6 - (5 + power * 15));
+        if (!boot) {
+          const z = holding ? 1 - power * 15 : target.z;
+          const ready = Math.hypot(aim * 4.5 - target.x, z - target.z) <= 0.42;
+          marker.aim(aim * 4.5, z, ready);
+          ctx.aimZone?.((1 - target.z) / 15, holding && ready);
+          arc.visible = true;
+          const positions = arcGeometry.attributes.position;
+          for (let i = 0; i <= 18; i++) {
+            const t = i / 18;
+            positions.setXYZ(i, aim * 4.5 * t, 1.4 + Math.sin(t * Math.PI) * 3 - t * 1.25, 6 + (z - 6) * t);
+          }
+          positions.needsUpdate = true; arc.computeLineDistances();
+        }
         projectile.rotation.z = boot ? (angle - 45) * 0.012 : 0;
         if (boot) {
           arc.visible = true;
@@ -98,6 +113,7 @@ export function createThrowEvent(kind, ctx) {
             const distance = bootRange(flight.power, flight.angle);
             projectile.position.set(0, 0.22, 6 - distance);
             best = Math.max(best, distance);
+            bestLine.position.z = 6 - best; bestLine.visible = true;
             ctx.toast(`${distance.toFixed(2)} meter!${distance >= best ? ' Ditt längsta.' : ''}`);
             phase = 'rest'; wait = 1.6; attempt++; ctx.tone(180, 0.12, 'triangle');
           }
@@ -122,7 +138,7 @@ export function createThrowEvent(kind, ctx) {
           } else reset();
         }
       }
-      ctx.hud(`${boot ? 'STÖVELKAST' : 'HÄSTSKOKAST'} · KAST ${Math.min(3, attempt + 1)}/3`, boot ? `${Math.round(angle)}° utkast · ${Math.round(power * 100)} % kraft · bästa ${best.toFixed(1)} m` : `${Math.round(power * 100)} % kraft · ← → sikta · håll och släpp`, power);
+      ctx.hud(`${boot ? 'STÖVELKAST' : 'HÄSTSKOKAST'} · KAST ${Math.min(3, attempt + 1)}/3`, boot ? `${Math.round(angle)}° utkast · ${Math.round(power * 100)} % kraft · bästa ${best.toFixed(1)} m` : `${Math.round(power * 100)} % kraft · ← → sikta · släpp vid grönt sikte`, power);
     }
   };
 }

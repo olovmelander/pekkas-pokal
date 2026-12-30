@@ -8,6 +8,8 @@
  * and wires the buttons through their data-action attributes.
  */
 
+import { insignia } from '../shared/insignia.js';
+
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('sv-SE');
 export const MEDAL_NAMES = ['', 'Brons', 'Silver', 'Guld'];
@@ -81,9 +83,9 @@ export function buildHud(root, { mouse }) {
           <li><i style="--c:#5eead4"></i><b>Placering</b> Sidledsrörelse styr bollen mot hörnen — bort från motståndarens racket.</li>
           <li><i style="--c:#f26d8d"></i><b>Risken</b> Ju hårdare slag, desto större chans att bollen går i nät eller utanför.</li>
           <li><i style="--c:#ffd166"></i><b>Serven</b> Din serve: ${serveHint}. Bollen måste studsa på din sida först — precis som på riktigt.</li>
-          <li><i style="--c:#f2c14e"></i><b>Läs bollen</b> Den gyllene ringen visar var bollen studsar, och spårets färg avslöjar skruven innan den gör det.</li>
+          <li><i style="--c:#f2c14e"></i><b>Läs bollen</b> Ringen på din sida visar var returen studsar. Färgen på ringen och spåret avslöjar skruven.</li>
         </ul>
-        <p class="pb-help-tip">Först till 7, vinn med två bollars marginal. Serven byts varannan boll; från 6–6 byts den varje boll. Långa dueller, smash-avslut och serve-ess ger extra poäng. Vinn med 3 bollars marginal för silver, 5 för guld.</p>
+        <p class="pb-help-tip">Först till 7, vinn med två bollars marginal. Serven byts varannan boll; från 6–6 byts den varje boll. Träffa guldringen på bortre halvan och vinn bollen för 75 extra poäng. Långa dueller, smash-avslut och serve-ess ger extra poäng. Vinn med 3 bollars marginal för silver, 5 för guld.</p>
         <div class="pb-help-keys">←/→ flyttar · håll ↑ = topspin, ↓ = backspin · mellanslag servar · P / ? pausar</div>
         </div>
         <button class="pb-btn" data-action="help-close">Tillbaka till bordet</button>
@@ -269,14 +271,14 @@ export function buildHud(root, { mouse }) {
           <span class="pg-rung-txt"><b>${esc(o.name)}</b><small>${esc(o.place)}</small></span>
         </button>`).join('');
       api.showPanel(`
-        <div class="pg-kicker">OLYMPIA · BREDBYN · 2019</div>
+        <div class="pg-kicker">${insignia('pingis')}OLYMPIA · BREDBYN · 2019</div>
         <h2>Pekkas Pingis</h2>
         <p>Tre matcher mot 2019 års riktiga pall. Först till 7 — med två bollars marginal.</p>
         <div class="pg-ladder">${rungs}</div>
         <ul class="fg-steps">
           <li><i style="--c:#7fd8e8"></i><b>Flytta</b> ${moveHint}</li>
           <li><i style="--c:#ff8a3d"></i><b>Skruva</b> ${m ? 'Dra' : 'Flicka'} UPPÅT i träffen för topspin, NEDÅT för backspin.</li>
-          <li><i style="--c:#5eead4"></i><b>Placera</b> Rörelse i sidled styr bollen ut i hörnen.</li>
+          <li><i style="--c:#5eead4"></i><b>Placera</b> Styr i sidled. Träffa guldringen och vinn bollen för 75 extra poäng.</li>
         </ul>
         <div class="pg-bests">
           <span>Rekord <b>${fmt(high)}</b></span>

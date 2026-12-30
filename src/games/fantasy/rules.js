@@ -84,6 +84,17 @@ export function transferForecast(squad, captain, slot, incoming, round, seed, tr
     remaining: BUDGET - squadCost(next), captain: nextCaptain };
 }
 
+// The armband follows the selected slot. A chip only applies to this round.
+export function transferOutlook({ squad, captain, slot, incoming, round, seed, triple, rounds }) {
+  const count = Math.min(rounds, ROUNDS - round);
+  let delta = 0, expected = 0;
+  for (let i = 0; i < count; i++) {
+    delta += transferForecast(squad, captain, slot, incoming, round + i, seed, triple && i === 0).delta;
+    expected += forecast(playerById(incoming), round + i, seed);
+  }
+  return { delta, expected };
+}
+
 export function upcomingFixtures(player, round, seed, count = 3) {
   return Array.from({ length: Math.min(count, ROUNDS - round) }, (_, offset) => ({
     round: round + offset,

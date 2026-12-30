@@ -1,3 +1,5 @@
+import { landingGuide } from './landing-guide.js';
+import { createPractice } from './discipline.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createArcade } from './arcade.js';
@@ -22,7 +24,7 @@ export async function createCountryGames(container, config) {
   const { mesh, box, cylinder, material, disposeMaterials } = countryWorld;
   const equipment = createCountryEquipment({ THREE, mesh, box, cylinder, material });
   const actor = createPerson(appearanceFor(config.champion, {
-    detail: 'low', outfit: { top: 'shirt', topColor: config.theme === 'lake' ? 0x8cbaac : 0xc79a57, bottom: 'jeans', bottomColor: 0x405361, shoes: 'boots' }
+    detail: 'high', outfit: { top: 'shirt', topColor: config.theme === 'lake' ? 0x8cbaac : 0xc79a57, bottom: 'jeans', bottomColor: 0x405361, shoes: 'boots' }
   }));
   actor.root.rotation.y = Math.PI;
   actor.root.position.set(0, 0, 7);
@@ -206,7 +208,7 @@ export async function createCountryGames(container, config) {
       else if (kind === 'disc') projectile = cylinder(0.29, 0.07, 0xecc566, 0, 0, 0, props);
       else projectile = cylinder(0.09, 0.65, 0xd9ba7a, 0, 0, 0, props);
       projectile.visible = false;
-      marker = ring(0, -7, 0.45, 0xf7e6ad);
+      marker = landingGuide(props, 0.51);
       if (kind === 'kubb') {
         blocks = [
           { x: -2.1, z: -5.8, king: false }, { x: 0, z: -5.8, king: false },
@@ -221,7 +223,7 @@ export async function createCountryGames(container, config) {
             for (const y of [-0.2, 0.15]) box(0.37, 0.018, 0.41, 0xc49e66, 0, y, 0, b.mesh);
             plaque(String(i + 1), b.x, 0.18, b.z + 0.7, 0.45);
           }
-          b.guide = ring(b.x, b.z, b.king ? 0.7 : 0.65, b.king ? 0xbfae66 : 0xe7e1c0);
+          b.guide = ring(b.x, b.z, 0.95, b.king ? 0xbfae66 : 0xe7e1c0);
         });
         for (const x of [-3.2, 3.2]) for (const z of [-10, 6.5]) {
           cylinder(0.045, 0.6, 0xd7b978, x, 0.3, z, props);
@@ -293,6 +295,11 @@ export async function createCountryGames(container, config) {
           const ripple = mesh(new THREE.TorusGeometry(r, 0.012, 5, 56), 0x86a5a0, 2.2, 0.035, 1.1, props);
           ripple.rotation.x = -Math.PI / 2; ripple.scale.z = 0.55; ripple.castShadow = false;
         }
+        // Paired iron binding straps at the quarter marks give a sense of
+        // progress even with the long foreshortened view down the log.
+        for (const z of [2.75, -0.5, -3.75]) for (const offset of [-0.08, 0.08]) {
+          mesh(new THREE.TorusGeometry(0.48, 0.026, 6, 26), 0xe9c786, 0, 0.25, z + offset, props);
+        }
         equipment.log(props);
         plaque('ANDRA SIDAN VÄNTAR', 0, 1.5, -10.5, 3.3);
         // The bridge, pond edge and reeds never move; keep their rich detail cheap on phones.
@@ -312,25 +319,25 @@ export async function createCountryGames(container, config) {
     targetProp.position.set(target.x, 0, target.z);
     if (windFlag) windFlag.rotation.y = wind < 0 ? Math.PI : 0;
   }
+  const practice = createPractice(game, config.id, config.events, 1000, (i) => {
+    eventIndex = i; scores = []; lastHUD = ''; eventIntro();
+  });
   function hud() {
     const event = config.events[eventIndex];
     const total = scores.reduce((a, b) => a + b, 0);
-    const value = `${total.toLocaleString('sv-SE')} p`;
-    const detail = `Gren ${eventIndex + 1}/3 · ${config.place} ${config.year}`;
-    if (lastHUD !== value + detail) { game.setHUD(config.title, value, detail); lastHUD = value + detail; }
-    kicker.textContent = `GREN ${eventIndex + 1} AV 3`;
+    const value = practice.active ? event.name : `${total.toLocaleString('sv-SE')} p`;
+    const detail = practice.active ? `${config.place} · ${config.year}` : `Gren ${eventIndex + 1}/3 · ${config.place} ${config.year}`;
+    if (lastHUD !== value + detail) { game.setHUD(practice.active ? 'Träning' : config.title, value, detail); lastHUD = value + detail; }
+    kicker.textContent = practice.active ? 'TRÄNING' : `GREN ${eventIndex + 1} AV 3`;
     eventTitle.textContent = event.name;
     actionButton.textContent = event.verb;
     if (isThrow()) {
-      const predicted = landing(aim, power, wind);
       const targetPower = clamp((7 - target.z - 5) / 15, 0, 1);
       meter.style.setProperty('--zone', `${targetPower * 100}%`);
       meter.classList.remove('balance');
       fill.style.width = `${power * 100}%`;
-      marker.position.x = predicted.x;
-      marker.position.z = predicted.z;
-      marker.visible = !flight;
-      hint.textContent = charging ? 'Släpp vid det ljusa fältet · följ kastbågen' : '← → sikta längs kastbågen · håll & släpp';
+
+      hint.textContent = charging ? (event.kind === 'kubb' ? 'Grönt sikte · släpp! Rött sikte · vänta på kubbarna' : 'Släpp när siktet blir grönt') : '← → sikta längs kastbågen · håll & släpp';
       readout.textContent = event.kind === 'kubb' ? `${attempts}/6 kast · ${blocks.filter((b) => b.down).length}/4 fällda` : `Kast ${Math.min(attempts + 1, 3)}/3 · ${Math.round(power * 100)} % kraft${wind ? ` · Vind ${wind < 0 ? '←' : '→'} ${Math.abs(wind).toFixed(1)}` : ''}`;
     } else if (event.kind === 'race') {
       meter.classList.remove('balance');
@@ -343,7 +350,10 @@ export async function createCountryGames(container, config) {
       meter.style.setProperty('--zone', '50%');
       fill.style.width = '4px';
       fill.style.left = `${clamp(50 + balance.tilt * 37, 0, 100)}%`;
-      hint.textContent = held.action ? 'Du stadgar dig · släpp för att gå vidare' : Math.abs(balance.tilt) > 0.35 ? `Lutar ${balance.tilt > 0 ? 'höger — styr ←' : 'vänster — styr →'} · korta tryck` : '← → små motrörelser · håll för att stadga';
+      const drift = balance.tilt + 0.4 * balance.velocity;
+      const warning = drift > 0 ? 'Väger åt höger – styr ←' : 'Väger åt vänster – styr →';
+      hint.textContent = held.action ? 'Du stadgar dig · släpp för att gå vidare'
+        : Math.abs(drift) > 0.35 ? warning : '← → små motrörelser · håll för att stadga';
       readout.textContent = `${Math.round(balance.cargo)} % ${event.kind === 'bucket' ? 'mjölk' : 'balans'} · ${Math.min(100, Math.round(balance.progress / 18 * 100))} % av sträckan · ${Math.ceil(Math.max(0, 50 - elapsed))} s kvar`;
     }
   }
@@ -355,19 +365,21 @@ export async function createCountryGames(container, config) {
     attempts = 0; eventScores = []; aim = 0; power = 0.2; flight = null; between = 0;
     elapsed = 0; raceZ = 7; cargo = 100; playerX = 0;
     balance = { tilt: 0.05, velocity: 0, cargo: 100, progress: 0 };
+    meter.classList.remove('on-target');
     fill.style.left = '0';
     buildEvent();
     hud();
     actionButton.focus({ preventScroll: true });
   }
+
   function eventIntro() {
     mode = 'intro';
     clearInput();
     controls.hidden = true;
     const event = config.events[eventIndex];
     game.showPanel({
-      eyebrow: `${config.place.toUpperCase()} · GREN ${eventIndex + 1} AV 3`, title: event.name,
-      body: `<p>${event.instructions}</p><p class="country-note">${eventIndex ? `Du har ${scores.reduce((a, b) => a + b, 0).toLocaleString('sv-SE')} poäng. ` : ''}Upp till 1 000 poäng per gren.</p>`,
+      eyebrow: practice.active ? `${config.place} · Träning` : `${config.place.toUpperCase()} · GREN ${eventIndex + 1} AV 3`, title: event.name,
+      body: `<p>${event.instructions}</p><p class="country-note">${eventIndex && !practice.active ? `Du har ${scores.reduce((a, b) => a + b, 0).toLocaleString('sv-SE')} poäng. ` : ''}Upp till 1 000 poäng per gren.</p>`,
       button: 'Kör grenen', onStart: startEvent
     });
   }
@@ -380,6 +392,7 @@ export async function createCountryGames(container, config) {
     scores.push(score);
     actor.setExpression(score >= 650 ? 'grin' : 'smile');
     game.tone(score >= 650 ? 660 : 330, 0.3, 'triangle');
+    if (practice.result(eventIndex, score, summary)) return;
     const done = eventIndex === config.events.length - 1;
     const total = scores.reduce((a, b) => a + b, 0);
     const previousBest = game.loadBest();
@@ -400,6 +413,8 @@ export async function createCountryGames(container, config) {
     const { kind } = config.events[eventIndex];
     const { end } = flight;
     flight = null;
+    marker.visible = false;
+    meter.classList.remove('on-target');
     attempts++;
     let gained = 0;
     if (kind === 'kubb') {
@@ -443,12 +458,19 @@ export async function createCountryGames(container, config) {
     aim = clamp(aim + input() * dt * 0.55, -1, 1);
     if (charging) power = 0.08 + 0.92 * (0.5 - Math.cos((clock - throwStart) * 2.2) * 0.5);
     const { kind } = config.events[eventIndex];
-    const predicted = landing(aim, power, wind);
+    // Before charging, show the range of the next legal target.
+    const previewPower = charging ? power : clamp((2 - target.z) / 15, 0, 1);
+    const predicted = landing(aim, previewPower, wind);
+    const hit = kind === 'kubb' ? kubbHit(blocks, predicted) : null;
+    const good = hit ? hit.index >= 0 && !hit.prematureKing : throwIsCaught(predicted, target);
+    marker.visible = !flight;
+    marker.aim(predicted.x, predicted.z, good, hit?.prematureKing);
+    meter.classList.toggle('on-target', good && charging);
     if (previewDots) {
       previewDots.visible = !flight;
       for (let i = 0; i < 22; i++) {
         const k = (i + 1) / 23;
-        const p = kind === 'disc' ? discPosition(predicted, power, wind, k, throwIsCaught(predicted, target)) : { x: predicted.x * k, y: 1 + Math.sin(k * Math.PI) * (2 + power * 2) - k * 0.65, z: 7 + (predicted.z - 7) * k };
+        const p = kind === 'disc' ? discPosition(predicted, previewPower, wind, k, throwIsCaught(predicted, target)) : { x: predicted.x * k, y: 1 + Math.sin(k * Math.PI) * (2 + previewPower * 2) - k * 0.65, z: 7 + (predicted.z - 7) * k };
         previewDummy.position.set(p.x, p.y, p.z); previewDummy.updateMatrix(); previewDots.setMatrixAt(i, previewDummy.matrix);
       }
       previewDots.instanceMatrix.needsUpdate = true;
@@ -540,7 +562,7 @@ export async function createCountryGames(container, config) {
       if (isThrow()) updateThrow(dt);
       else if (config.events[eventIndex].kind === 'race') updateRace(dt);
       else updateBalance(dt);
-      if (++updateCounter % 3 === 0) hud();
+      if (mode === 'playing' && (charging || ++updateCounter % 3 === 0)) hud();
     } else actor.setPose(mode === 'result' ? POSES.cheer(time) : POSES.idle(time), 0.15);
     actor.update(dt, time);
     spectators.forEach((person, i) => {
@@ -554,8 +576,8 @@ export async function createCountryGames(container, config) {
   game.setHUD(config.title, '0 p', `${config.place} · ${config.year}`);
   game.showPanel({
     eyebrow: `${config.place.toUpperCase()} · ${config.year} · ARKADTOLKNING`, title: config.title,
-    body: `<p>${config.description}</p><div class="country-event-list">${config.events.map((e, i) => `<span><b>0${i + 1}</b>${e.name}</span>`).join('')}</div><p class="country-note">Tre grenar. En pokal. ${config.champion} vann det verkliga året; här spelar du en fri tolkning med nya grenar.</p>`,
-    button: 'Till första grenen', onStart: eventIntro
+    body: `<p>${config.description} ${config.champion} vann 2016. Cuprekord ${game.loadBest().toLocaleString('sv-SE')} p.</p>${practice.menu()}`,
+    button: 'Spela hela tävlingen', onStart: eventIntro
   });
   return { destroy() {
     clearInput();

@@ -287,6 +287,38 @@
   transform-origin: left;
 }
 
+/* Rolling shot timer, directly above the current goal. */
+.pbf-combo {
+  position: absolute;
+  bottom: 116px;
+  left: calc(28px + env(safe-area-inset-left));
+  padding: 6px 12px 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #071520e8;
+  color: #a3ffef;
+  font-size: 12px;
+  letter-spacing: .08em;
+  font-weight: 800;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.pbf-combo::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  transform-origin: left;
+  transform: scaleX(var(--remaining));
+  background: #70ffe5;
+}
+.pbf[data-orient='port'] .pbf-combo {
+  left: 50%;
+  bottom: calc(104px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+}
+.pbf.sheet-open .pbf-combo, .pbf-combo[hidden] { display: none; }
+
 /* Next goal */
 .pbf-goal {
   position: absolute;

@@ -230,6 +230,19 @@
   text-shadow: 0 0 18px rgba(94, 234, 212, 0.55), 0 2px 8px rgba(2, 10, 20, 0.6);
 }
 
+.fiske-ui .fg-mult[data-lure]::after {
+  content: attr(data-lure);
+  margin-left: 8px;
+  padding: 3px 7px;
+  background: #043233e6;
+  color: #a7fff5;
+  border: 1px solid #68ffec8a;
+  border-radius: 6px;
+  font: 800 11px/1.3 system-ui, sans-serif;
+  vertical-align: middle;
+  text-transform: uppercase;
+}
+
 .fiske-ui .fg-mult.pulse {
   animation: fi-pulse 0.3s ease-out;
 }

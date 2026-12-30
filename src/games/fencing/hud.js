@@ -7,6 +7,7 @@
  * the site stays consistent; the rest is this game's own.
  */
 
+import { insignia } from '../shared/insignia.js';
 import { createGameClock } from '../shared/game-clock.js';
 
 /* The 2023 tournament: who stood where (competition-data.csv) */
@@ -260,6 +261,7 @@ export function buildHud(root) {
           <li><i style="--c:#c9a7ff"></i><b>Rätten till anfall</b> Att stöta rakt in i ett påbörjat anfall slutar illa — den som började har vägrätt. Parera först.</li>
           <li><i style="--c:#d9a05b"></i><b>Turneringen</b> Först till 5 tusch per match. Kvartsfinal mot Mikael, semifinal mot Rickard, final mot mästaren Per Vikman.</li>
         </ul>
+        <p class="pb-help-tip">Byt till rätt gard precis före träffen för en perfekt parad. Tiden saktar in så att du hinner ripostera.</p>
         <p class="pb-help-tip">Poäng: tusch 100 · ripost 175 · fint-tusch 150 · parad 25 · +50 per tusch i rad · matchvinst 500 + 100 per tusch i marginal · vit match (5–0) +300.</p>
         <div class="pb-help-keys">Gard: ↑/↓ eller 1–3 · Stöt: mellanslag · Fint: F · Paus: P / ? · Tillbaka: Esc</div>
         <button class="pb-btn" id="fen-help-close">Tillbaka till pisten</button>
@@ -306,7 +308,7 @@ export function titleScreen({ fencer, best, medals, played }) {
     </button>`;
   }).join('');
   return `
-    <div class="fen-kicker">Stockholm · 19 augusti 2023</div>
+    <div class="fen-kicker">${insignia('fencing')}Stockholm · 19 augusti 2023</div>
     <h2 class="fen-h">Pekkas Fäktning</h2>
     <p class="fen-lead">En fäktsal i skymning. Tre matcher mot den riktiga 2023-pallen — Mikael, Rickard och mästaren Per Vikman. Först till fem tusch.</p>
     <div class="fen-pick">
@@ -315,7 +317,7 @@ export function titleScreen({ fencer, best, medals, played }) {
     </div>
     <ul class="fen-steps">
       <li><i style="--c:#7fd8e8"></i><b>Gardera</b> Välj HÖG, MITT eller LÅG — samma linje som anfallet parerar.</li>
-      <li><i style="--c:#f2c14e"></i><b>Ripostera</b> Efter en parad vacklar motståndaren — STÖT direkt!</li>
+      <li><i style="--c:#f2c14e"></i><b>Ripostera</b> Stöt när motståndaren vacklar. Ett sent byte till rätt gard ger mer tid.</li>
       <li><i style="--c:#5eead4"></i><b>Finta</b> FINT lockar fram paraden, sen är en annan linje öppen.</li>
     </ul>
     <button class="pb-btn fen-go" data-act="start">${played ? 'Till turneringen' : 'En garde!'}</button>
@@ -388,7 +390,7 @@ export function bracketScreen({ bracket, round, results, opp, place }) {
 
 export function resultScreen({ won, opp, mine, theirs, bonus, margin, shutout, stats, last }) {
   const lines = [
-    ['Parader', stats.parries],
+    ['Parader', stats.perfect ? `${stats.parries} · ${stats.perfect} perfekta` : stats.parries],
     ['Ripostar', stats.ripostes],
     ['Fint-tusch', stats.feints],
     ['Längsta svit', stats.bestStreak]

@@ -381,6 +381,19 @@ export function glazeMaterial(maps, metal, albedo = null) {
 
 /* ---------------------------------------------------------- the clay body */
 
+// Slip decoration on the outside wall. Column K repeats column 0 at the seam.
+function ornament(pattern, row, column) {
+  if (!pattern || row < 1 || row > N) return 0;
+  const y = (row - 1) / (N - 1);
+  if (y < 0.42 || y > 0.7) return 0;
+  const t = (column % K) / K;
+  const offset = Math.abs(y - 0.56);
+  if (Math.abs(offset - 0.116) < 0.009) return 0.83;
+  const line = pattern === 1 ? Math.abs(y - 0.56 - 0.065 * Math.sin(t * Math.PI * 12))
+    : Math.abs(offset - 0.079 * (1 - 2 * Math.abs((t * 8) % 1 - 0.5)));
+  return 1 - smooth01(0.012, 0.032, line);
+}
+
 function smooth01(a, b, x) {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -553,9 +566,10 @@ export class ClayBody {
         nor[vi * 3] = c * nr;
         nor[vi * 3 + 1] = ny;
         nor[vi * 3 + 2] = s * nr;
-        col[vi * 3] = ao;
-        col[vi * 3 + 1] = ao;
-        col[vi * 3 + 2] = ao;
+        const slip = ornament(this.pattern, i, k);
+        col[vi * 3] = ao * (1 + slip * 0.7);
+        col[vi * 3 + 1] = ao * (1 + slip * 1.6);
+        col[vi * 3 + 2] = ao * (1 + slip * 2.8);
         rw[vi * 2] = pring[i];
         rw[vi * 2 + 1] = pwet[i];
         uv[vi * 2] = (k / K) * U_TILES;
@@ -589,6 +603,8 @@ export class ClayBody {
     const glaze = new THREE.Color(glazeData.color);
     const rim = new THREE.Color(glazeData.rim);
     const body = new THREE.Color(0xb7774f);
+    // Pale slip on cobalt, deep petrol on the amber, celadon and gold glazes.
+    const inlay = new THREE.Color(glaze.b > glaze.r && glaze.b > glaze.g ? 0xffe6af : 0x073f50);
     const deep = glaze.clone().multiplyScalar(0.62);
     const c = new THREE.Color();
     const runny = glazeData.metal ? 0 : 1;
@@ -661,6 +677,7 @@ export class ClayBody {
           c.copy(glaze).lerp(rim, Math.max(0, Math.min(1, br + (1 - t) * 0.8)));
           if (t > 1) c.lerp(deep, Math.min(0.85, (t - 1) * 1.1));
           if (!glazeData.metal) c.lerp(body, 1 - glazed);
+          if (outside && this.pattern) c.lerp(inlay, ornament(this.pattern, i, k));
         } else {
           c.copy(body);
         }

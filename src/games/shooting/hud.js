@@ -7,6 +7,8 @@
  * are wired by delegation on the overlay rather than by reference.
  */
 
+import { insignia } from '../shared/insignia.js';
+
 const fmt = (n) => Math.round(n).toLocaleString('sv-SE');
 
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z"/></svg>';
@@ -49,6 +51,7 @@ export function buildHud(root, { ludvig }) {
       <div class="pb-toast" id="sk-toast"></div>
       <div class="fg-pops" id="sk-pops"></div>
       <div class="sk-seriecard" id="sk-seriecard"></div>
+      <button type="button" class="sk-focus" id="sk-focus" aria-pressed="false" hidden>Fokus · F</button>
       <button class="sk-pull" id="sk-pull" aria-label="Pull — släpp duvan"><span>PULL!</span><small id="sk-pull-key">mellanslag</small></button>
     </div>
 
@@ -71,7 +74,7 @@ export function buildHud(root, { ludvig }) {
           <li><i style="--c:#d9a05b"></i><b>Serierna</b> Rakt från graven, sen korsare från sidorna och inkommare från tornet, sen finalen med dubbléer. Två patroner per singel, en per duva i dubbléerna.</li>
           <li><i style="--c:#ffd166"></i><b>GULDDUVAN</b> Den 25:e. Liten, snabb, guld — 500 poäng, en enda patron.</li>
         </ul>
-        <p class="pb-help-tip">Poäng: kross 100 + 25 per streak · dubblé-par +200 · felfri serie +500 · guldduvan 500. Medaljer: brons 1 800, silver 2 800, guld när du slår Ludvigs ${fmt(ludvig)}.</p>
+        <p class="pb-help-tip">Välj Fokus före PULL för att sakta ner nästa kast. Varje serie börjar med en laddning. En rökboll laddar om. Poäng: kross 100 + 25 per streak · dubblé-par +200 · felfri serie +500 · guldduvan 500. Medaljer: brons 1 800, silver 2 800, guld när du slår Ludvigs ${fmt(ludvig)}.</p>
         <div class="pb-help-keys">Sikta: dra / mus / pilar · Skjut: släpp / klick / mellanslag · Paus: P / ? · Tillbaka: Esc</div>
         <button class="pb-btn" id="sk-help-close">Tillbaka till banan</button>
       </div>
@@ -95,7 +98,7 @@ export function buildHud(root, { ludvig }) {
     edgeL: q('#sk-edge-l'), edgeR: q('#sk-edge-r'),
     callout: q('#sk-callout'), phase: q('#sk-phase'), hint: q('#sk-hint'),
     toast: q('#sk-toast'), pops: q('#sk-pops'), serieCard: q('#sk-seriecard'),
-    pull: q('#sk-pull'), pullKey: q('#sk-pull-key'),
+    focus: q('#sk-focus'), pull: q('#sk-pull'), pullKey: q('#sk-pull-key'),
     overlay: q('#sk-overlay'), panel: q('#sk-panel'),
     info: q('#sk-info'), help: q('#sk-help'), helpClose: q('#sk-help-close'), mute: q('#sk-mute')
   };
@@ -129,9 +132,9 @@ export function startPanelHtml({ best, ludvig, medals, touch }) {
   const bestLine = best && best.score > 0
     ? `<div class="sk-best">Ditt rekord <b>${fmt(best.score)}</b> · ${best.hits}/25 duvor</div>` : '';
   return `
-    <div class="sk-kicker">Arnäsvall · augusti 2022</div>
+    <div class="sk-kicker">${insignia('shooting')}Arnäsvall · augusti 2022</div>
     <h2>Pekkas Lerduvor</h2>
-    <p>Tre serier, 24 duvor — och till sist guldduvan. En hel runda om 25, med Ludvigs guldrunda som spöke att slå.</p>
+    <p>Tre serier, 24 duvor och en guldduva. Välj Fokus före ett kast för att sakta ner tiden. En fullträff laddar om.</p>
     <ul class="fg-steps">
       <li><i style="--c:#f2c14e"></i><b>Pull!</b> ${touch ? 'Tryck PULL eller sätt fingret på skärmen' : 'Klicka, tryck PULL eller mellanslag'} — duvan kommer efter en slumpad paus.</li>
       <li><i style="--c:#7fd8e8"></i><b>Sving</b> ${touch ? 'Håll fingret nere och följ duvan med siktet ovanför fingret' : 'Följ duvan med musen'} — svärmen går dit siktet pekar.</li>

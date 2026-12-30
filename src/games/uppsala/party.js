@@ -45,6 +45,12 @@ function cupKit({ THREE, mat }) {
   const ridgeR = base + (rim - base) * 0.72 + 0.0008;
   const ridge = new THREE.TorusGeometry(ridgeR, 0.0018, 4, 28).rotateX(Math.PI / 2).translate(0, CUP_H * 0.72, 0);
   const parts = [paint(outer, RED), paint(inner, WHITE), paint(bottom, RED), paint(floor, WHITE), paint(lip, RED_LIP), paint(ridge, RED_LIP)];
+  // Two cream pinstripes moulded into the cup, in the same draw as the lip.
+  for (const fraction of [0.17, 0.24]) {
+    const radius = base + (rim - base) * fraction;
+    const stripe = new THREE.TorusGeometry(radius, 0.002, 5, 28);
+    parts.push(paint(stripe.rotateX(Math.PI / 2).translate(0, CUP_H * fraction, 0), WHITE));
+  }
   const geometry = mergeGeometries(parts);
   parts.forEach((g) => g.dispose());
   // Same shader as the low-detail people (vertex colours), so nothing new compiles mid-game.
@@ -154,6 +160,7 @@ function createBeerPong(ctx) {
   const pongBall = ctx.ball(PONG.ball, '#f8f5ec', 0, 1.4, 6.6, world);
   const ring = ctx.mesh(new THREE.TorusGeometry(0.05, 0.005, 6, 28), '#fff2bd', 0, PONG.rimHeight + 0.004, 4.3, world);
   ring.rotation.x = Math.PI / 2; ring.castShadow = false;
+  const chalk = ring.material, green = ctx.mat('#69ffc6'), orange = ctx.mat('#fe9164');
   const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.009, 6, 4), ctx.mat('#fff2bd'), 12);
   world.add(dots);
   const dot = new THREE.Object3D();
@@ -280,6 +287,11 @@ function createBeerPong(ctx) {
       pongBall.visible = !done || !!flight;
       // Aim preview: the ring where the ball comes down at this power.
       const preview = pongLanding(aim, holding ? power : ideal);
+      const prediction = pongJudge(preview, cups).result;
+      const clean = prediction === 'sink';
+      ring.material = clean ? green : prediction === 'rim' ? orange : chalk;
+      ring.scale.setScalar(clean ? 1.62 : 1);
+      ui.meter.classList.toggle('on-target', ready && holding && clean);
       ring.position.set(preview.x, PONG.rimHeight + 0.004, preview.z);
       ring.visible = dots.visible = ready;
       if (ready) {
@@ -291,7 +303,8 @@ function createBeerPong(ctx) {
         dots.instanceMatrix.needsUpdate = true;
       }
       const left = `${6 - sunk} ${6 - sunk === 1 ? 'mugg' : 'muggar'} kvar · ${PONG.balls - used} ${PONG.balls - used === 1 ? 'boll' : 'bollar'}`;
-      ui.hint.textContent = ready && holding ? `${Math.round(power * 100)} % kraft · släpp när ringen ligger över en mugg` : ready ? `Sikta ← → · ${left}` : left;
+      const cue = clean ? 'Släpp nu!' : prediction === 'rim' ? 'På kanten' : 'Sikta på en mugg';
+      ui.hint.textContent = ready && holding ? `${Math.round(power * 100)} % · ${cue}` : ready ? `Sikta ← → · ${left}` : left;
       if (flight) {
         flight.t += dt;
         if (flight.phase === 'arc') {
@@ -622,6 +635,8 @@ function createFlipCup(ctx) {
       }
       // Meter and prompts.
       const now = playerTime === null ? mine[leg] : null;
+      const hit = charging && now?.phase === 'ready' && flipOutcome(chargePower(charge), now.sweet) === 'flip';
+      ui.meter.classList.toggle('on-target', hit);
       if (now?.phase === 'drink' || now?.phase === 'place') {
         setMode('drink');
         ui.fill.style.width = `${now.drink * 100}%`;
@@ -631,7 +646,7 @@ function createFlipCup(ctx) {
         ui.marker.style.left = `${now.sweet * 100}%`;
         ui.marker.style.width = `${FLIP.tolerance * 200}%`;
         ui.fill.style.width = `${(charging ? chargePower(charge) : 0) * 100}%`;
-        ui.hint.textContent = now.phase !== 'ready' ? 'Ställ upp muggen igen…' : charging ? `${Math.round(chargePower(charge) * 100)} % · släpp i det gröna fältet` : 'Håll och släpp i det gröna fältet för att flippa';
+        ui.hint.textContent = hit ? 'Släpp nu!' : now.phase !== 'ready' ? 'Ställ upp muggen igen…' : charging ? `${Math.round(chargePower(charge) * 100)} % · släpp i det gröna fältet` : 'Håll och släpp i det gröna fältet för att flippa';
       } else {
         ui.fill.style.width = '0%';
         ui.hint.textContent = won ? 'Ni vann heatet!' : 'Vallgrens lag var snabbare.';

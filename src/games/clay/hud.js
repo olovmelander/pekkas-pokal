@@ -73,6 +73,8 @@ export function buildHud(root) {
 
       <div class="lr-coach" id="lr-coach"></div>
       <div class="lr-tools" id="lr-tools">
+        <button class="lr-tool" id="lr-undo" title="Ångra senaste greppet (Z)" disabled><span>ÅNGRA</span><small>Z</small></button>
+        <button class="lr-tool" id="lr-pattern" title="Växla dekor (D)"><span>DEKOR</span><small>Slät</small></button>
         <button class="lr-tool" id="lr-smooth"><span>GLÄTTA</span><small id="lr-smooth-key">håll</small></button>
         <button class="lr-tool primary" id="lr-done"><span>KLAR — BRÄNN!</span><small id="lr-done-key"></small></button>
       </div>
@@ -103,7 +105,7 @@ export function buildHud(root) {
         <ul class="pb-help-list">
           <li><i style="--c:#5eead4"></i><b>Uppdraget</b> Keramikern visar en form — dess silhuett hänger som streckat spöke över drejskivan. Det färgade bandet visar skillnaden: varmt där leran ska tryckas in, kallt där den ska dras ut.</li>
           <li><i style="--c:#d9a05b"></i><b>Forma</b> Dra mot leran för att trycka in, dra utåt för att dra ut — vid precis den höjd du rör. Med tangentbord väljer ↑ ↓ höjd; ← trycker in och → drar ut. Ryck inte: drar du för hårt slår leran och blir ojämn.</li>
-          <li><i style="--c:#f2c14e"></i><b>Glätta</b> Håll GLÄTTA (eller G) så jämnar svampen ut kurvorna och drejränderna.</li>
+          <li><i style="--c:#f2c14e"></i><b>Glätta</b> Håll GLÄTTA (eller G) så jämnar svampen ut kurvorna och drejränderna. Ångra med Z. Dekor (D) växlar mellan slät yta, vågor och romber utan att ändra betyget.</li>
           <li><i style="--c:#ff7a6b"></i><b>Tiden</b> 75 sekunder per alster. Går tiden ut åker det in i ugnen som det är.</li>
           <li><i style="--c:#8fe3f2"></i><b>Bränn</b> Tryck KLAR när du är nöjd. Ugnen, glasyren, betyg 1–10 och keramikerns dom — sen ställs alstret i fönstret.</li>
           <li><i style="--c:#f6d27a"></i><b>Stjärnor</b> 60 % likhet ger en stjärna, 78 % två och 90 % tre. Sex stjärnor på kvällens tre alster låser upp en sista utmaning.</li>
@@ -130,7 +132,7 @@ export function buildHud(root) {
     meter: q('#lr-meter'), nextStar: q('#lr-next-star'), meterFill: q('#lr-meter-fill'), meterVal: q('#lr-meter-val'), meterStars: q('#lr-meter-stars'),
     phase: q('#lr-phase'), toast: q('#lr-toast'),
     temp: q('#lr-temp'), tempVal: q('#lr-temp-val'), tempLabel: q('#lr-temp-label'),
-    tools: q('#lr-tools'), smooth: q('#lr-smooth'), done: q('#lr-done'), skip: q('#lr-skip'),
+    tools: q('#lr-tools'), undo: q('#lr-undo'), pattern: q('#lr-pattern'), smooth: q('#lr-smooth'), done: q('#lr-done'), skip: q('#lr-skip'),
     coach: q('#lr-coach'), smoothKey: q('#lr-smooth-key'), doneKey: q('#lr-done-key'),
     verdict: q('#lr-verdict'), vKicker: q('#lr-v-kicker'), vName: q('#lr-v-name'), vGrade: q('#lr-v-grade'),
     vStars: q('#lr-v-stars'), vWords: q('#lr-v-words'), vLines: q('#lr-v-lines'), vBadge: q('#lr-v-badge'),

@@ -1187,3 +1187,5 @@
 @keyframes fen-coach-side {
   0% { opacity: 0; transform: translateY(-8px); }
 }
+.fen .fen-cue[data-tone='perfect'] { color: #b6faff; border-color: #9af4ff; background: linear-gradient(105deg,#142c40,#1c525e); box-shadow: 0 0 24px #78eaff58; }
+.fen .fen-cue[data-tone='perfect'] i { background: linear-gradient(90deg,#6feaf7,#fff1ad); }

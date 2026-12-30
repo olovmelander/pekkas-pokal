@@ -26,6 +26,7 @@
  * it in boat.js and angler.js.
  */
 
+import { LURE_REACH } from './rules.js';
 import * as THREE from 'three';
 
 export const BOTTOM = 60;
@@ -1279,18 +1280,50 @@ export function buildLure() {
   g.add(hook);
   // The spoon: polished brass, so it flashes as it spins
   const spinner = new THREE.Mesh(
-    new THREE.CircleGeometry(0.13, 10),
+    new THREE.SphereGeometry(0.13, 12, 6),
     new THREE.MeshStandardMaterial({ color: 0xffd98a, side: THREE.DoubleSide, metalness: 1, roughness: 0.18, emissive: 0x4a3200 })
   );
   spinner.position.set(0.22, 0.02, 0);
-  spinner.scale.set(1, 1.45, 1);
+  spinner.scale.set(1, 1.6, 0.24);
   g.add(spinner);
+  const swivel = new THREE.Mesh(new THREE.TorusGeometry(0.067, 0.017, 6, 16), hook.material);
+  swivel.position.y = 0.19;
+  g.add(swivel);
+
+  // The illuminated arcs show the extra reach. One pearl per stored catch.
+  const halo = new THREE.Group();
+  const rim = new THREE.MeshBasicMaterial({ color: 0x68ffec, transparent: true, opacity: 0.78, depthWrite: false });
+  const arc = new THREE.RingGeometry(LURE_REACH - 0.035, LURE_REACH, 32, 1, -0.85, 1.7);
+  for (const side of [0, Math.PI]) {
+    const glint = new THREE.Mesh(arc, rim);
+    glint.rotation.z = side;
+    halo.add(glint);
+  }
+  const bead = new THREE.SphereGeometry(0.067, 8, 6);
+  const pearls = [0, 1, 2].map((i) => {
+    const pearl = new THREE.Mesh(bead, rim);
+    pearl.position.set((i - 1) * 0.19, 0.62, 0.1);
+    halo.add(pearl);
+    return pearl;
+  });
+  halo.visible = false;
+  g.add(halo);
   const glow = new THREE.PointLight(0xffd9a0, 1.1, 10, 2);
   g.add(glow);
-  const parts = [body, stripe, hook, spinner];
+  const parts = [body, stripe, hook, spinner, swivel];
   g.userData = {
     spinner,
     glow,
+    charge(count, time) {
+      halo.visible = count > 0;
+      if (!halo.visible) return;
+      rim.opacity = 0.76 + 0.18 * Math.sin(time * 5);
+      halo.rotation.z = -g.rotation.z;
+      pearls.forEach((pearl, i) => {
+        pearl.visible = i < count;
+        pearl.position.x = (i - (count - 1) / 2) * 0.19;
+      });
+    },
     /**
      * Show or hide the lure. The group itself always stays visible: three
      * counts only visible lights, and a light coming and going changes the
