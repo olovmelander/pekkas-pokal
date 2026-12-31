@@ -6,8 +6,8 @@
     <title>Pekkas Pokal — Tävlingen sedan 2011</title>
 
     <meta name="description" content="Pekkas Pokal — den årliga tävlingen mellan vänner sedan 2011. Medaljliga, krönika, utmärkelser, statistik, sångbok och ett spel för varje år." />
-    <meta name="theme-color" content="#0b0c0f" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f4efe5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a1e1c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f6f5ee" media="(prefers-color-scheme: light)" />
     <meta name="color-scheme" content="dark light" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="favicon.png" type="image/png" />
@@ -21,6 +21,7 @@
     <meta property="og:description" content="Den årliga tävlingen mellan vänner sedan 2011. Medaljliga, krönika, utmärkelser, statistik och ett spel för varje år." />
     <meta property="og:url" content="https://olovmelander.github.io/pekkas-pokal/" />
     <meta property="og:image" content="https://olovmelander.github.io/pekkas-pokal/og-image.png" />
+    <meta property="og:image:alt" content="Pekkas Pokal med den gyllene pokalen mot Höga kustens landskap." />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="sv_SE" />
@@ -29,28 +30,15 @@
     <meta name="twitter:description" content="Den årliga tävlingen mellan vänner sedan 2011. Medaljliga, krönika, utmärkelser, statistik och ett spel för varje år." />
     <meta name="twitter:image" content="https://olovmelander.github.io/pekkas-pokal/og-image.png" />
 
-    <!-- Typografi: Fraunces (rubriker, siffror), Schibsted Grotesk (gränssnitt), JetBrains Mono (koordinater) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Schibsted+Grotesk:wght@400..800&family=JetBrains+Mono:wght@400&display=swap"
-      rel="stylesheet"
-    />
-
-    <!-- Leaflet -->
-    <link
-      rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-      crossorigin=""
-    />
+    <link rel="stylesheet" href="src/styles/fonts.css" />
+    <link rel="stylesheet" href="node_modules/leaflet/dist/leaflet.css" />
 
     <!-- Three.js r187 — hämtas först när pokalen eller ett spel behöver den -->
     <script type="importmap">
       {
         "imports": {
-          "three": "https://unpkg.com/three@0.187.0/build/three.module.js",
-          "three/addons/": "https://unpkg.com/three@0.187.0/examples/jsm/"
+          "three": "./vendor/three/build/three.module.js",
+          "three/addons/": "./vendor/three/examples/jsm/"
         }
       }
     </script>
@@ -64,6 +52,8 @@
     <link rel="stylesheet" href="src/styles/game-hud.css" />
     <link rel="stylesheet" href="src/styles/responsive.css" />
     <link rel="stylesheet" href="src/styles/pages.css" />
+    <link rel="stylesheet" href="src/styles/panorama.css" />
+    <link rel="stylesheet" href="src/styles/explore.css" />
 
     <script>
       // Temat sätts före första målningen så sidan inte blinkar: sparat val
@@ -101,7 +91,7 @@
           <img class="brand-mark" src="brand/mark.png" width="52" height="34" alt="" />
           <span class="brand-text">
             <span class="brand-name">Pekkas Pokal</span>
-            <span class="brand-sub" id="year-range">63.29°N 18.73°E · sedan 2011</span>
+            <span class="brand-sub" id="year-range">Sedan 2011</span>
           </span>
         </a>
 
@@ -117,6 +107,9 @@
         </nav>
 
         <div class="header-actions">
+          <button id="search-open" class="icon-btn" type="button" aria-label="Sök på hela sidan" title="Sök (Ctrl + K)" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+          </button>
           <button id="theme-toggle" class="icon-btn" type="button" aria-label="Byt till ljust tema" title="Byt tema">
             <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4" />
@@ -130,6 +123,18 @@
       </div>
     </header>
 
+    <dialog id="site-search" aria-labelledby="search-title">
+      <div class="search-panel">
+        <div class="search-bar">
+          <h2 id="search-title">Sök i Pekkas Pokal</h2>
+          <button class="icon-btn" id="search-close" type="button" aria-label="Stäng sökningen">✕</button>
+        </div>
+        <input type="search" class="find-input" id="global-query" autocomplete="off" aria-label="Sök deltagare, tävlingar, spel och sånger" placeholder="Namn, år, plats, spel eller sång…" autofocus />
+        <p id="search-status" role="status"></p>
+        <div id="search-hits"></div>
+      </div>
+    </dialog>
+
     <!-- Innehåll -->
     <main id="main" class="page" tabindex="-1">
       <!-- ============ ÖVERSIKT ============ -->
@@ -137,57 +142,49 @@
         <div class="hero">
           <div class="hero-copy">
             <p class="eyebrow hero-eyebrow">
-              <span class="live-dot" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round" aria-hidden="true"><path d="m3 7 5 5 4-8 4 8 5-5-2 10H5ZM5 20h14"/></svg>
               <span>Regerande mästare</span>
               <span class="sep" aria-hidden="true"></span>
               <a id="hero-year" class="hero-year-link" href="#/historik">—</a>
             </p>
-            <h1 class="champion-name gilded" id="hero-champion">—</h1>
+            <h1 class="champion-name" id="hero-champion">—</h1>
             <p class="champion-meta" id="hero-champion-meta">—</p>
             <ul class="champion-medals" id="hero-champion-medals" aria-label="Mästarens meriter"></ul>
             <div class="hero-actions">
-              <a class="btn" href="#/medaljliga">
-                Medaljligan
+              <a class="btn" href="#/historik" id="hero-results">
+                Årets resultat
                 <svg class="arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
               </a>
-              <a class="btn ghost" href="#/spel" id="hero-play">Spela årets spel</a>
+              <a class="btn ghost" href="#/spel" id="hero-play">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 6h8c4 0 4 2 5 6l1 5c0 3-3 4-5 1l-2-2H9l-2 2c-2 3-5 2-5-1l1-5c1-4 1-6 5-6Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2-2h.1"/></svg>
+                <span>Spela årets spel</span>
+              </a>
             </div>
           </div>
 
-          <div class="hero-stage" id="hero-stage" aria-hidden="true">
-            <svg class="hero-contours" id="hero-contours" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice"></svg>
-            <div class="hero-halo"></div>
-            <svg class="hero-trophy-fallback" viewBox="0 0 200 240">
-              <defs>
-                <linearGradient id="tg-gold" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#fbe7ab" />
-                  <stop offset="0.35" stop-color="#e9bf5c" />
-                  <stop offset="0.65" stop-color="#b4832a" />
-                  <stop offset="0.82" stop-color="#f3d78a" />
-                  <stop offset="1" stop-color="#6e4a12" />
-                </linearGradient>
-                <linearGradient id="tg-plinth" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#2a2620" />
-                  <stop offset="1" stop-color="#0e0d0b" />
-                </linearGradient>
-              </defs>
-              <path d="M48 34h104v18c0 34-20 60-52 66-32-6-52-32-52-66Z" fill="url(#tg-gold)" />
-              <path d="M48 44c-26 0-34 34-6 46l8 3M152 44c26 0 34 34 6 46l-8 3" fill="none" stroke="url(#tg-gold)" stroke-width="8" stroke-linecap="round" />
-              <path d="M92 118h16l4 34H88Z" fill="url(#tg-gold)" />
-              <ellipse cx="100" cy="156" rx="30" ry="7" fill="url(#tg-gold)" />
-              <rect x="56" y="164" width="88" height="56" rx="4" fill="url(#tg-plinth)" />
-              <rect x="74" y="182" width="52" height="16" rx="2" fill="url(#tg-gold)" opacity="0.9" />
-            </svg>
-            <canvas class="hero-trophy-canvas" id="trophy-canvas"></canvas>
-            <span class="hero-coords">63.29000°N · 18.73000°E</span>
+          <div class="hero-stage" id="hero-stage">
+            <img class="hero-trophy-fallback" src="brand/trophy.webp" width="1000" height="1000" alt="" />
+            <canvas class="hero-trophy-canvas" id="trophy-canvas" aria-hidden="true"></canvas>
+            <button type="button" id="trophy-turn" aria-label="Vrid pokalen" title="Vrid pokalen" hidden>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 15c-4-.7-6-2-6-4 0-3 4-5 10-5s10 2 10 5-4 5-10 5m3-3-3 3 3 3"/></svg>
+              <span>Vrid pokalen</span>
+            </button>
           </div>
         </div>
 
         <div class="ledger" id="kpi-grid" role="list" aria-label="Nyckeltal"></div>
 
         <div class="hero-band">
+          <section class="card latest-card reveal" aria-labelledby="latest-title">
+            <div class="latest-head">
+              <h2 id="latest-title">Medaljligan</h2>
+              <a class="sub-link" href="#/medaljliga">Hela tabellen <span aria-hidden="true">→</span></a>
+            </div>
+            <ol id="standings-preview"></ol>
+          </section>
           <section class="card countdown-card reveal" aria-labelledby="countdown-heading">
-            <p class="eyebrow" id="countdown-heading">Nästa tävling <span class="tag" id="countdown-tag">prognos</span></p>
+            <svg class="hero-contours" id="hero-contours" viewBox="0 0 800 800" aria-hidden="true"></svg>
+            <div class="latest-head"><h2 id="countdown-heading">Nästa tävling</h2><span class="tag" id="countdown-tag">prognos</span></div>
             <div class="countdown" id="countdown" role="timer" aria-live="off">
               <div class="count-seg"><span class="count-num" id="cd-days">–</span><span class="count-label">dagar</span></div>
               <div class="count-sep" aria-hidden="true"></div>
@@ -198,22 +195,27 @@
             <p class="countdown-note" id="countdown-note">—</p>
           </section>
 
-          <section class="card ticker-card reveal" aria-labelledby="ticker-heading">
+        </div>
+        <section class="card ticker-card reveal" aria-labelledby="ticker-heading">
             <p class="eyebrow" id="ticker-heading">Visste du att…</p>
             <p class="ticker-text" id="fact-ticker" aria-live="polite">—</p>
             <div class="ticker-foot">
-              <div class="ticker-dots" id="ticker-dots" role="group" aria-label="Välj fakta"></div>
+              <span id="fact-count" aria-hidden="true"></span>
               <div class="ticker-nav">
                 <button class="icon-btn" type="button" id="ticker-prev" aria-label="Föregående fakta">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                </button>
+                <button class="icon-btn" type="button" id="ticker-pause" aria-label="Pausa automatisk bläddring">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                    <path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z" /><path class="play" d="M6 4v16l14-8z" />
+                  </svg>
                 </button>
                 <button class="icon-btn" type="button" id="ticker-next" aria-label="Nästa fakta">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
                 </button>
               </div>
             </div>
-          </section>
-        </div>
+        </section>
 
         <div class="grid-2">
           <section class="card chart-card reveal">
@@ -239,10 +241,16 @@
               <h2>Tävlingskartan</h2>
               <p class="card-sub">Från Höga kusten till Barcelona</p>
             </div>
-            <button id="map-tour-btn" class="btn ghost small" type="button" aria-pressed="false">
+            <div class="map-actions">
+            <select id="map-place" class="select" aria-label="Visa tävlingsplats">
+              <option value="">Välj tävlingsplats</option>
+            </select>
+            <a id="map-result" class="sub-link" hidden></a>
+            <button id="map-tour-btn" disabled class="btn ghost small" type="button" aria-pressed="false">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
               <span>Starta rundtur</span>
             </button>
+            </div>
           </div>
           <div id="map" role="region" aria-label="Karta över tävlingsplatser"></div>
           <p class="map-hint">Nyp med två fingrar för att zooma och flytta kartan.</p>
@@ -254,13 +262,17 @@
         <header class="view-head">
           <p class="eyebrow">Medaljliga</p>
           <h1 id="medals-title">Guld väger <em>tyngst</em></h1>
-          <p class="view-sub">Olympisk sortering — flest guld först, sedan silver, sedan brons. Klicka på ett namn för hela profilen.</p>
+          <p class="view-sub">Flest guld först, sedan silver och brons. Välj ett namn för att se hela karriären.</p>
         </header>
 
         <div class="podium" id="podium"></div>
 
         <section class="card table-card reveal">
-          <div class="card-head"><h2>Fullständig tabell</h2><p class="card-sub">Klicka på en kolumnrubrik för att sortera.</p></div>
+          <div class="card-head row">
+            <div><h2>Fullständig tabell</h2><p class="card-sub">Välj en kolumn för att sortera.</p></div>
+            <input id="medal-query" type="search" class="find-input" aria-label="Sök deltagare i medaljligan" placeholder="Sök deltagare…" />
+          </div>
+          <p role="status" id="medal-status"></p>
           <div class="table-scroll">
             <table class="medal-table" id="medal-table">
               <thead>
@@ -295,6 +307,15 @@
           <h1 id="history-title">Krönikan</h1>
           <p class="view-sub" id="history-sub">Varje upplaga sedan starten — gren, plats, pall och arrangörer.</p>
         </header>
+        <form class="collection-bar" id="archive-filters" role="search" aria-label="Filtrera historiken">
+          <input type="search" name="query" class="find-input" aria-label="År, plats, gren eller namn på pallen" placeholder="År, plats, gren eller namn på pallen…" />
+          <select class="select" name="order" aria-label="Årsordning">
+            <option value="recent">Nyast först</option>
+            <option value="early">Äldst först</option>
+          </select>
+          <output aria-live="polite"></output>
+          <button type="reset" class="reset-text" name="resetFilters">Rensa</button>
+        </form>
         <div class="timeline" id="timeline"></div>
       </section>
 
@@ -308,14 +329,30 @@
 
         <div class="ach-summary" id="ach-summary"></div>
 
-        <h2 class="section-heading">Deltagarna <small>Sorterat på poäng</small></h2>
-        <div class="participant-grid" id="participant-ach-grid"></div>
-
-        <h2 class="section-heading">Alla utmärkelser <small id="ach-count"></small></h2>
+        <div class="section-switch" role="group" aria-label="Visa utmärkelser">
+          <button type="button" aria-controls="award-catalog" aria-pressed="true">Utmärkelser</button>
+          <button type="button" aria-controls="award-people" aria-pressed="false">Poängliga</button>
+        </div>
+        <div id="award-people" hidden>
+          <h2 class="section-heading">Poängliga <small>Välj ett märke för att läsa mer</small></h2>
+          <div class="participant-grid" id="participant-ach-grid"></div>
+        </div>
+        <div id="award-catalog">
+        <h2 class="visually-hidden">Alla utmärkelser</h2>
+        <div class="collection-bar">
+          <input type="search" class="find-input" id="award-query" placeholder="Sök utmärkelse eller deltagare…" aria-label="Sök utmärkelse eller deltagare" />
+          <select class="select" id="award-rarity" aria-label="Sällsynthet">
+            <option value="">Alla nivåer</option>
+            <option value="mythic">Mytisk</option><option value="legendary">Legendarisk</option>
+            <option value="epic">Episk</option><option value="rare">Sällsynt</option><option value="common">Vanlig</option>
+          </select>
+          <output id="ach-count" aria-live="polite"></output>
+          <button type="button" class="reset-text" id="award-clear">Rensa</button>
+        </div>
         <div class="ach-filter-bar">
           <div class="chip-row" id="ach-category-filters" role="group" aria-label="Filtrera utmärkelser per kategori"></div>
         </div>
-        <p class="ach-legend">
+        <details class="legend-details"><summary>Hur räknas poängen?</summary><p class="ach-legend">
           Poängen följer sällsyntheten:
           <span class="ach-legend-r rarity-common">Vanlig 10</span>
           <span class="ach-legend-r rarity-rare">Sällsynt 25</span>
@@ -323,8 +360,9 @@
           <span class="ach-legend-r rarity-legendary">Legendarisk 100</span>
           <span class="ach-legend-r rarity-mythic">Mytisk 250</span>
           <span class="ach-legend-note">Titlar har en innehavare åt gången och kan byta ägare. Bara kända placeringar räknas, och covidåret 2020 hoppas över.</span>
-        </p>
+        </p></details>
         <div class="ach-grid" id="ach-grid"></div>
+        <button type="button" class="btn ghost" id="ach-more" aria-controls="ach-grid" hidden>Visa fler</button>
         <details class="ach-locked" id="ach-locked">
           <summary>
             <span id="ach-locked-label">Ännu inte upplåsta</span>
@@ -332,6 +370,7 @@
           </summary>
           <div class="ach-grid" id="ach-locked-grid"></div>
         </details>
+        </div>
       </section>
 
       <!-- ============ STATISTIK ============ -->
@@ -339,10 +378,20 @@
         <header class="view-head">
           <p class="eyebrow">Statistik</p>
           <h1 id="stats-title">Siffrorna <em>bakom</em> pokalen</h1>
-          <p class="view-sub" id="stats-sub">Djupdyk i alla år av prestige. Filtrera på deltagare och år.</p>
+          <p class="view-sub" id="stats-sub">Jämför deltagare över tid. Välj två för att se deras inbördes möten i Duellen.</p>
         </header>
 
         <div class="card filter-card reveal">
+          <div class="filter-top">
+            <div class="section-switch" id="recent-years" role="group" aria-label="Välj tidsperiod">
+              <button type="button" data-span="0" aria-pressed="true">Alla år</button>
+              <button type="button" data-span="5" aria-pressed="false">Senaste 5</button>
+              <button type="button" data-span="3" aria-pressed="false">Senaste 3</button>
+            </div>
+            <button type="button" id="filter-reset" class="reset-text">Återställ filter</button>
+          </div>
+          <details class="filter-options" open>
+          <summary>Deltagare och enskilda år</summary>
           <div class="filter-group">
             <span class="filter-label" id="fl-participants">Deltagare</span>
             <div class="chip-row" id="filter-participants" role="group" aria-labelledby="fl-participants"></div>
@@ -351,12 +400,33 @@
             <span class="filter-label" id="fl-years">År</span>
             <div class="chip-row" id="filter-years" role="group" aria-labelledby="fl-years"></div>
           </div>
-          <div class="filter-actions">
-            <button class="btn ghost small" type="button" id="filter-reset">Återställ filter</button>
-          </div>
+          </details>
         </div>
-
+        <div class="results-head">
+          <h2 id="stats-count" aria-live="polite"></h2>
+          <div class="section-switch" id="stats-mode" role="group" aria-label="Visa resultat som">
+            <button type="button" aria-controls="competitor-grid" aria-pressed="true">Kort</button>
+            <button type="button" aria-controls="comparison" aria-pressed="false">Tabell</button>
+          </div>
+          <button type="button" class="sub-link" id="show-duel">Till duellen <span aria-hidden="true">↓</span></button>
+        </div>
+        <p id="stats-empty" class="empty-note" hidden>Inga kända placeringar i urvalet. Prova fler år eller deltagare.</p>
         <div class="competitor-grid" id="competitor-grid"></div>
+        <div id="comparison" hidden>
+          <table aria-labelledby="stats-count">
+            <thead>
+              <tr>
+                <th scope="col"><button data-metric="name">Namn</button></th>
+                <th scope="col" aria-sort="ascending"><button data-metric="avg">Snitt</button></th>
+                <th scope="col"><button data-metric="best">Bäst</button></th>
+                <th scope="col"><button data-metric="golds">Guld</button></th>
+                <th scope="col"><button data-metric="starts">Starter</button></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="selection-charts">
 
         <div class="grid-2">
           <section class="card chart-card reveal">
@@ -386,11 +456,12 @@
           <div class="heatmap-legend" id="heatmap-legend"></div>
         </section>
 
+        </div>
         <div class="grid-2">
-          <section class="card reveal" id="h2h-card">
+          <section class="card reveal" id="h2h-card" tabindex="-1">
             <div class="card-head">
               <h2>Duellen</h2>
-              <p class="card-sub">Vem har placerat sig högst när ni båda ställt upp?</p>
+              <p class="card-sub">Inbördes möten under valda år. Ändra någon av deltagarna för att prova en annan duell.</p>
             </div>
             <div class="h2h-pickers">
               <label class="h2h-picker">
@@ -410,7 +481,7 @@
             <div class="card-head">
               <h2>Elo-rating genom åren</h2>
               <p class="card-sub">
-                Varje tävling räknas som en serie dueller — alla startar på 1500. Att slå ett stort startfält ger mer än att slå ett litet.
+                Elo visar hela karriären oavsett årsurval. Alla startar på 1500. Att slå ett stort startfält ger mer än att slå ett litet.
               </p>
             </div>
             <div class="chart-wrap tall"><canvas id="elo-chart" role="img" aria-label="Linjediagram: Elo-rating per år"></canvas></div>
@@ -426,6 +497,15 @@
           <h1 id="songs-title">Sjung <em>med</em></h1>
           <p class="view-sub">Snapsvisor, ramsor och officiella låtar — ur föreningens arkiv.</p>
         </header>
+        <form class="collection-bar" id="song-filters" role="search" aria-label="Filtrera sångboken">
+          <input type="search" name="query" class="find-input" aria-label="Titel, år eller författare" placeholder="Titel, år eller författare…" />
+          <output aria-live="polite"></output>
+          <button type="reset" class="reset-text" name="resetFilters">Rensa</button>
+          <div class="type-tools" role="group" aria-label="Textstorlek">
+            <button type="button" id="text-smaller" aria-label="Minska textstorleken">A−</button>
+            <button type="button" id="text-larger" aria-label="Öka textstorleken">A+</button>
+          </div>
+        </form>
         <div class="songbook">
           <nav class="song-picker" id="song-picker" aria-label="Sånger"></nav>
           <article class="song-sheet" id="song-sheet" aria-live="polite"></article>
@@ -437,8 +517,26 @@
         <header class="view-head">
           <p class="eyebrow">Spel</p>
           <h1 id="games-title">Arkaden</h1>
-          <p class="view-sub">Ett spel per år, byggt kring årets gren. Spela på telefonen eller datorn — inget att installera.</p>
+          <p class="view-sub">Varje tävling har sitt eget spel. Spela direkt i mobilen eller på datorn.</p>
         </header>
+        <form class="collection-bar" id="games-filters" role="search" aria-label="Filtrera spel">
+          <input type="search" class="find-input" name="query" aria-label="Sök spel, år eller plats" placeholder="Sök spel, år eller plats…" />
+          <div class="section-switch" role="group" aria-label="Speltyp">
+            <button type="button" data-category="" aria-pressed="true">Alla</button>
+            <button type="button" data-category="sport" aria-pressed="false">Sport</button>
+            <button type="button" data-category="cup" aria-pressed="false">Mångkamp</button>
+            <button type="button" data-category="studio" aria-pressed="false">Skapande</button>
+            <button type="button" data-category="strategy" aria-pressed="false">Taktik</button>
+          </div>
+          <button type="button" id="game-surprise" class="btn ghost small" aria-label="Starta ett slumpvalt spel ur urvalet">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.1M16 8h.1M12 12h.1M8 16h.1M16 16h.1" stroke-width="3"/>
+            </svg>
+            Slumpa spel
+          </button>
+          <output aria-live="polite"></output>
+          <button type="reset" class="reset-text" name="resetFilters">Rensa</button>
+        </form>
         <div class="game-grid" id="game-grid"></div>
         <h2 class="section-heading" id="games-soon-heading">Kommande <small>Spelen för de här åren är inte byggda än</small></h2>
         <div class="game-soon-grid" id="game-soon-grid"></div>
@@ -459,24 +557,27 @@
       <div class="game-mount" id="game-mount"></div>
       <div class="game-loading" id="game-loading">
         <div class="game-loading-card">
+          <span id="loading-crest"></span>
           <span class="game-loading-year" id="game-loading-year"></span>
           <h2 class="game-loading-title" id="game-loading-title">Spel</h2>
           <p class="game-loading-tagline" id="game-loading-tagline"></p>
           <div class="game-spinner" aria-hidden="true"></div>
-          <p id="game-loading-text">Bygger scenen…</p>
+          <p id="game-loading-text" role="status">Bygger scenen…</p>
+          <button class="btn" type="button" id="game-retry" hidden>Försök igen</button>
         </div>
       </div>
     </div>
 
     <footer class="site-footer">
       <div class="footer-brand">
-        <img src="brand/mark.png" width="40" height="26" alt="" loading="lazy" />
+        <img class="brand-mark" src="brand/mark.png" width="46" height="42" alt="" loading="lazy" />
         <div>
           <strong>Pekkas Pokal</strong>
           <span><span id="footer-count">—</span> tävlingar sedan 2011 — och räknar uppåt</span>
         </div>
       </div>
       <span class="footer-coords">63.29000°N 18.73000°E</span>
+      <button id="to-top" type="button" class="sub-link">Till toppen <span aria-hidden="true">↑</span></button>
     </footer>
 
     <!-- Mobil flikrad -->
@@ -510,14 +611,6 @@
         <span>Spel</span>
       </a>
     </nav>
-
-    <!-- Bibliotek -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-    <script
-      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-      crossorigin=""
-    ></script>
 
     <!-- Appen -->
     <script src="src/data/achievements.js"></script>

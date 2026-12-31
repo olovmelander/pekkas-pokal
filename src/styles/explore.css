@@ -1,0 +1,258 @@
+/* Avdelningsbilder. Sex träsnitt i samma ark, två kolumner och tre rader. */
+.view-head::after {
+  content: '';
+  position: absolute;
+  width: var(--picture-size);
+  aspect-ratio: 1;
+  top: 50%;
+  right: 3%;
+  transform: translateY(-50%);
+  background: url('/brand/sections.webp') var(--picture, 0 0) / 200% 300% no-repeat;
+  pointer-events: none;
+}
+#view-history { --picture: 100% 0; }
+#view-achievements { --picture: 0 50%; }
+#view-stats { --picture: 100% 50%; }
+#view-songs { --picture: 0 100%; }
+#view-games { --picture: 100% 100%; }
+.view-sub { font-size: clamp(16px,1.3vw,19px); max-width: 62ch; }
+.view-head h1 { font-size: clamp(42px,4.5vw,68px); font-weight: 450; letter-spacing: -.035em; }
+.view-head h1 em { font-weight: 410; }
+.view-head .eyebrow { gap: 12px; }
+.view-head .eyebrow::before { content: ''; width: 24px; height: 2px; background: var(--gold-deep); }
+.header-actions { flex-shrink: 0; }
+.header-actions button { background: transparent; color: var(--text-1); border-color: var(--border-strong); }
+.header-actions button:hover { background: var(--wash); transform: none; }
+:root[data-theme='dark'] .brand-mark { background: #245347; }
+.tab-bar { background-color: var(--surface-solid); }
+.tab-item { color: var(--text-2); }
+.tab-item span { font-size: clamp(9px, 2.45vw, 11px); }
+@media (min-width: 761px) and (max-width: 860px) {
+  .nav-link { font-size: 13px; padding-inline: 5px; }
+  .header-inner { padding-inline: 16px; }
+}
+@media (max-width: 760px) {
+  .brand { gap: 9px; }
+  .brand-name { font-size: 18px; }
+  .brand-sub { font-size: 9px; }
+  .view-head {
+    --picture-size: clamp(76px,20vw,120px);
+    min-height: auto; padding: 0; gap: 10px;
+  }
+  .view-head::after { top: -4px; transform: none; right: 0; }
+  .view-head h1 {
+    font-size: clamp(32px, 8.6vw, 46px); padding-right: var(--picture-size);
+    min-height: calc(var(--picture-size) - 25px); letter-spacing: -.02em;
+  }
+  .view-sub { font-size: 15px; }
+  .header-actions button { width: 40px; height: 40px; }
+}
+
+/* Gemensamma sökfält, dialog och resultatrader */
+.find-input {
+  width: min(100%, 300px);
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 12px 10px 42px;
+  font: 480 var(--text-sm)/1.4 var(--ff-sans);
+  color: var(--text-1);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-solid) no-repeat 14px center / 18px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%2372887f' stroke-width='2' fill='none'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='m15.5 15.5 6 6'/%3E%3C/svg%3E");
+}
+.find-input::placeholder { color: var(--text-3); opacity: 1; }
+.find-input:focus, .collection-bar .select:focus { outline: 2px solid var(--action); outline-offset: 2px; }
+body:has(#site-search[open]) { overflow: hidden; }
+#site-search {
+  position: fixed; inset: 9vh 0 auto; margin: 0 auto;
+  width: min(596px, 93vw); max-width: none; padding: 0;
+  background: var(--surface-solid); border: 1px solid var(--border-strong);
+  border-radius: 22px; color: var(--text-1); box-shadow: var(--shadow-pop);
+}
+#site-search::backdrop { background: #051d1bc7; backdrop-filter: blur(7px); }
+.search-panel { padding: clamp(18px, 4vw, 30px); }
+.search-bar, #search-hits a { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.search-bar h2 { font-size: clamp(22px,6vw,30px); }
+#global-query { width: 100%; margin-top: 16px; font-size: 16px; }
+#search-status { margin-top: 18px; font-size: 13px; color: var(--text-3); font-weight: 620; }
+#search-hits { margin-top: 10px; max-height: 50dvh; overflow-y: auto; overscroll-behavior: contain; }
+#search-hits a { min-height: 51px; padding: 11px; text-decoration: none; font-size: 15px; }
+#search-hits a + a { border-top: 1px solid var(--border); }
+#search-hits a:is(:hover, :focus) { background: var(--wash); outline-offset: -2px; }
+#search-hits span { color: var(--text-3); font-size: 12px; text-align: right; }
+#search-hits strong { font-weight: 620; min-width: 40%; }
+@media (max-height: 540px) {
+  #site-search { inset-block-start: 2dvh; max-height: 96dvh; }
+  #search-hits { max-height: 36dvh; }
+}
+.collection-bar, .results-head, .filter-top {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px;
+}
+.collection-bar { margin: 0 0 24px; }
+.collection-bar .find-input { flex: 1 1 224px; max-width: 424px; }
+.collection-bar .select { width: auto; background-color: var(--surface-solid); min-height: 46px; }
+.collection-bar output, #medal-status {
+  margin-left: auto;
+  color: var(--text-2); font-size: 14px; font-weight: 560;
+}
+#medal-status:not(:empty) { padding: 4px 0 14px; }
+.reset-text {
+  min-height: 42px; padding: 6px 2px; font-size: 14px; color: var(--action);
+  text-decoration: underline; text-underline-offset: 4px; font-weight: 620;
+}
+.reset-text:disabled, .type-tools button:disabled { color: var(--text-3); text-decoration: none; cursor: default; }
+.section-switch, .type-tools {
+  display: inline-flex; gap: 3px; padding: 4px;
+  background: var(--surface-sunken); border-radius: 12px; border: 1px solid var(--border);
+}
+.section-switch button, .type-tools button {
+  min-height: 38px; padding: 6px 14px; font-weight: 600; font-size: 14px;
+  border-radius: 9px; color: var(--text-2); transition: background .16s ease;
+}
+.section-switch button:hover, .type-tools button:enabled:hover { background: var(--surface-solid); }
+.section-switch [aria-pressed='true'], .section-switch [aria-pressed='true']:hover {
+  color: var(--on-action); background: var(--action);
+}
+.type-tools button { font: 530 18px var(--ff-serif); min-width: 46px; color: var(--action); }
+.empty-note { padding: 16px; grid-column: 1/-1; color: var(--text-2); background: var(--wash); border-radius: 12px; }
+
+/* Krönikan. Miniatyren är en ingång till spelet. Årsfoton får en egen rad. */
+.tl-card:has(.tl-cover) {
+  grid-template-areas: 'photo photo photo photo' 'poster main podium more';
+  grid-template-columns: minmax(124px, 19%) minmax(0, 1fr) minmax(170px, .75fr) auto;
+  padding: 16px; gap: 0 24px;
+}
+.tl-photo { margin-bottom: 16px; }
+.tl-cover {
+  grid-area: poster; position: relative; overflow: hidden;
+  border-radius: 10px; height: 100%; min-height: 124px;
+  background: var(--forest); color: white; text-decoration: none;
+}
+.tl-cover img { width: 100%; height: 100%; position: absolute; object-fit: cover; transition: transform .35s ease; }
+.tl-cover:hover img { transform: scale(1.06); }
+.tl-cover span {
+  position: absolute; bottom: 8px; left: 8px; padding: 6px 11px;
+  display: flex; gap: 7px; align-items: center; font-weight: 600; font-size: 12px;
+  border-radius: 24px; background: #071d19ed; color: #fff3cc;
+}
+.tl-cover svg { width: 18px; }
+.tl-name a { color: inherit; text-decoration: none; }
+.tl-name a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tl-year, .tl-item.latest .tl-year { color: var(--text-2); -webkit-text-stroke: 0; font-weight: 400; }
+.tl-item.latest .tl-year { color: var(--text-gold); }
+.tl-item.latest .tl-card { border-color: var(--gold-deep); box-shadow: var(--shadow-1); }
+.tl-loc { color: var(--action); font-weight: 600; }
+.tl-meta { font-size: 13px; }
+.tl-more { border-color: var(--border-strong); padding-block: 10px; }
+
+/* Utmärkelser och statistik */
+#view-achievements .section-switch { margin: 26px 0; }
+#award-people .section-heading { padding-top: 0; margin-top: 0; border-top: 0; }
+#award-catalog .collection-bar { margin-bottom: 14px; }
+.ach-filter-bar { margin-bottom: 14px; }
+.legend-details { margin: 0 0 22px; }
+.legend-details > summary, .filter-options > summary { cursor: pointer; color: var(--action); font-size: 14px; font-weight: 600; }
+.ach-legend { margin-top: 14px; }
+.pcard .badge[aria-pressed='true'] { outline: 2px solid var(--action); outline-offset: 2px; }
+.pcard .badge { width: 40px; height: 40px; }
+.badge-detail:not(:empty) { padding-top: 15px; font-size: 14px; color: var(--text-1); }
+.ach-card .ach-desc { color: var(--text-2); }
+.ach-card .ach-holders a { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.filter-top, .results-head { justify-content: space-between; }
+.filter-top { padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.filter-card { padding: clamp(16px,2vw,24px); }
+.filter-options[open] .filter-group { margin-top: 14px; }
+.filter-options summary { line-height: 1.65; }
+.filter-options .chip, .ach-filter-bar .chip { font-size: 13px; min-height: 38px; }
+.results-head { margin: 30px 0 19px; }
+.results-head h2 { font-size: clamp(21px, 2.2vw, 29px); }
+.results-head button { min-height: 40px; }
+#stats-mode { margin-left: auto; }
+#comparison { margin-bottom: var(--sp-5); overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface-solid); }
+#comparison table { width: 100%; font-size: 15px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#comparison :is(td, th) { padding: 0 12px; height: 45px; text-align: center; }
+#comparison th:first-child { text-align: left; }
+#comparison tbody th { font-weight: 560; }
+#comparison tr { border-bottom: 1px solid var(--border); }
+#comparison tbody tr:last-child { border-bottom: 0; }
+#comparison thead, #comparison tbody tr:is(:hover, :focus-within) { background: var(--wash); }
+#comparison button { min-height: 44px; width: 100%; text-align: inherit; color: var(--action); font-weight: 650; }
+#comparison [aria-sort="ascending"] button::after { content: ' ↑'; }
+#comparison [aria-sort="descending"] button::after { content: ' ↓'; }
+#view-stats:has(#stats-empty:not([hidden])) :is(#comparison, #competitor-grid) { display: none; }
+@media (max-width: 650px) {
+  #stats-mode { margin: 0; }
+  .results-head h2 { flex-basis: 100%; }
+  #comparison table { font-size: clamp(12px, 3.4vw, 14px); }
+  #comparison :is(td, th) { padding-inline: 3px; }
+  #comparison th:first-child { padding-left: 9px; }
+}
+#selection-charts[hidden] + .grid-2 { margin-top: 18px; }
+.card:has(.competitor-grid), .table-card, .ccard, .pcard { scroll-margin-block: 20px; }
+.ccard .ccard-stat .lbl { letter-spacing: .06em; }
+#h2h-card { scroll-margin-top: 10px; }
+.song-sheet { scroll-margin-top: 8px; }
+.song-sheet .song-line small { font-size: calc(.84rem * var(--reading-size, 1)); }
+.song-chip.active { color: var(--action); background: var(--wash); border-color: var(--action); }
+.song-chip-title { font-weight: 520; }
+#game-surprise { min-height: 44px; color: var(--action); }
+#game-surprise:disabled { display: none; }
+#ach-more { margin: 20px auto 0; min-height: 46px; display: flex; }
+@media (max-width: 600px) {
+  #games-filters { column-gap: 12px; }
+  #game-surprise { font-size: 13px; padding: 8px 11px; }
+  #games-filters output { font-size: 12px; }
+}
+@media (max-width: 1120px) {
+  .tl-card:has(.tl-cover) {
+    grid-template-columns: 134px minmax(0,1fr) auto;
+    grid-template-areas: 'photo photo photo' 'poster main podium' 'poster more podium';
+    gap: 0 16px;
+  }
+  .tl-card:has(.tl-cover) .tl-podium { grid-auto-flow: row; padding-top: 0; border: 0; }
+  .tl-more { justify-self: start; margin-top: 6px; }
+  #games-filters .section-switch { order: 2; }
+}
+@media (max-width: 900px) {
+  .tl-card:has(.tl-cover) {
+    grid-template-columns: minmax(92px, 28%) 1fr;
+    grid-template-areas: 'photo photo' 'poster main' 'poster more' 'podium podium';
+  }
+  .tl-card:has(.tl-cover) .tl-podium { grid-template-columns: repeat(3, 1fr); margin: 14px 0 0; }
+  .tl-medal { align-items: flex-start; }
+  .collection-bar .find-input { flex-basis: 210px; }
+}
+@media (max-width: 760px) {
+  .collection-bar { gap: 9px 14px; margin-bottom: 16px; }
+  .collection-bar .find-input { max-width: none; flex-basis: 100%; }
+  .collection-bar .select { flex: 1; max-width: max-content; }
+  .collection-bar output, .reset-text { font-size: 13px; }
+  .find-input, .collection-bar .select, .h2h-picker .select { font-size: 16px; }
+  .section-switch button { font-size: 13px; padding-inline: 10px; }
+  #games-filters .section-switch { width: 100%; order: 0; flex-wrap: wrap; }
+  #games-filters .section-switch button { flex: 1; padding-inline: 5px; font-size: 12px; }
+  #games-filters output, #song-filters output { margin-left: 0; }
+  #games-filters .reset-text, #song-filters .type-tools { margin-left: auto; }
+  .tl-item { gap: 10px; }
+  .tl-year-col { padding-top: 8px; }
+  .tl-item .tl-year { font-size: 32px; }
+  .tl-card:has(.tl-cover) { gap: 0 12px; padding: 14px; }
+  .tl-cover { min-height: 104px; }
+  .tl-cover span { font-size: 11px; padding: 5px 8px; left: 5px; }
+  .tl-meta { line-height: 1.4; font-size: 12px; }
+  .tl-card:has(.tl-cover) .tl-podium { gap: 6px; border-top: 1px solid var(--border); padding-top: 12px; }
+  .tl-podium .tl-medal { font-size: 12px; gap: 6px; flex-direction: column; }
+  .tl-more { font-size: 12px; min-height: 40px; }
+  .tl-name { font-size: 20px; }
+  .filter-top { gap: 6px; }
+  .filter-top .section-switch button { font-size: 12px; padding-inline: 8px; }
+  .results-head { margin-top: 17px; gap: 7px; }
+  .results-head h2 { font-size: 20px; }
+  .filter-options .chip, .ach-filter-bar .chip { padding-inline: 10px; min-height: 41px; }
+  .section-heading { flex-wrap: wrap; gap: 8px; }
+  #view-achievements .section-switch { width: 100%; margin: 18px 0; }
+  #view-achievements .section-switch button { flex: 1; }
+  .ach-summary .kpi-value { font-size: 25px; }
+  .legend-details summary { padding: 6px 0; }
+}

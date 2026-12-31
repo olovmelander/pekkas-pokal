@@ -2,14 +2,13 @@
    Pekkas Pokal — Layout: sidhuvud, navigation, sidskal, rutnät, sidfot
    ========================================================================== */
 
-/* ---------- Sidhuvud ----------
-   Genomskinligt överst på sidan och glasat när man scrollat — då behövs
-   kontrasten, innan dess stjäl en list bara höjd från hjälten. */
+/* ---------- Sidhuvud ---------- */
 .site-header {
+  background: var(--bg);
   position: sticky;
   top: 0;
   z-index: 100;
-  border-bottom: 1px solid transparent;
+  border-bottom: 1px solid var(--border);
   transition: background var(--t-med), border-color var(--t-med), backdrop-filter var(--t-med);
 }
 
@@ -43,10 +42,13 @@
 
 .brand-mark {
   display: block;
-  width: 52px;
-  height: auto;
+  width: 56px;
+  height: 50px;
+  padding: 5px;
+  object-fit: contain;
   flex-shrink: 0;
-  filter: drop-shadow(0 4px 12px rgba(233, 191, 92, 0.25));
+  background: var(--forest);
+  clip-path: polygon(4% 0,96% 0,96% 76%,50% 100%,4% 76%);
   transition: transform var(--t-med) var(--ease-spring);
 }
 
@@ -63,7 +65,7 @@
 .brand-name {
   font-family: var(--ff-serif);
   font-weight: 600;
-  font-size: 1.18rem;
+  font-size: 1.32rem;
   letter-spacing: -0.01em;
   white-space: nowrap;
   font-variation-settings: 'opsz' 36;
@@ -73,7 +75,8 @@
   margin-top: 3px;
   font-family: var(--ff-mono);
   font-size: 0.62rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
   color: var(--text-3);
   white-space: nowrap;
 }
@@ -108,7 +111,8 @@
 
 .nav-link.active,
 .nav-link[aria-current='page'] {
-  color: var(--text-1);
+  font-weight: 680;
+  color: var(--action);
 }
 
 .nav-indicator {
@@ -118,8 +122,7 @@
   width: 0;
   height: 2px;
   border-radius: 2px;
-  background: var(--metal-gold);
-  box-shadow: 0 0 12px rgba(233, 191, 92, 0.6);
+  background: var(--action);
   transition: left var(--t-med) var(--ease-out), width var(--t-med) var(--ease-out);
 }
 
@@ -149,8 +152,11 @@
   position: relative;
   display: grid;
   gap: var(--sp-3);
-  margin: var(--sp-6) 0 var(--sp-7);
-  max-width: 54rem;
+  --picture-size: clamp(134px, 15vw, 190px);
+  align-content: center;
+  min-height: var(--picture-size);
+  padding-right: calc(var(--picture-size) + 60px);
+  margin: 4px 0 26px;
 }
 
 .view-head .eyebrow {
@@ -233,10 +239,11 @@
 }
 
 .footer-brand img {
-  width: 40px;
-  height: auto;
-  opacity: 0.85;
+  width: 46px;
+  height: 42px;
 }
+
+#to-top { min-height: 44px; }
 
 .footer-brand strong {
   display: block;
@@ -294,7 +301,8 @@
 
 .tab-item.active,
 .tab-item[aria-current='page'] {
-  color: var(--text-gold);
+  color: var(--action);
+  background: var(--wash);
 }
 
 .tab-item.active::before,
@@ -306,8 +314,7 @@
   right: 30%;
   height: 2px;
   border-radius: 2px;
-  background: var(--metal-gold);
-  box-shadow: 0 0 10px rgba(233, 191, 92, 0.7);
+  background: var(--action);
 }
 
 .tab-item.active svg,

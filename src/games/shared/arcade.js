@@ -17,16 +17,34 @@ export function createArcade(container, options = {}) {
   root.innerHTML = `<div class="arcade-vignette"></div>
     <div class="arcade-ui">
       <header class="arcade-hud"><span class="arcade-label"></span><strong class="arcade-value"></strong><span class="arcade-detail"></span></header>
-      <nav class="arcade-tools" aria-label="Spelinställningar"><button type="button" data-tool="sound" aria-label="Stäng av ljud" aria-pressed="false">Ljud på</button><button type="button" data-tool="pause" aria-label="Pausa spelet" aria-pressed="false">Paus</button></nav>
+      <nav class="arcade-tools" aria-label="Spelinställningar">
+        <button type="button" data-tool="sound" aria-label="Stäng av ljud" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="when-off" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="when-on" d="M16 9l6 6m0-6-6 6"/></svg>
+          <span>Ljud på</span>
+        </button>
+        <button type="button" data-tool="pause" aria-label="Pausa spelet" aria-pressed="false" aria-keyshortcuts="P">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path class="when-off" d="M6 5h3v14H6zM15 5h3v14h-3z"/><path class="when-on" d="M6 4l13 8-13 8z"/></svg>
+          <span>Paus</span>
+        </button>
+      </nav>
       <div class="arcade-toast" role="status" aria-live="polite"></div>
       <section class="arcade-overlay"><div class="arcade-panel">${insignia(id)}<span class="arcade-eyebrow"></span><h2></h2><div class="arcade-body"></div><button type="button" class="arcade-primary"></button><span class="arcade-panel-foot">PEKKAS POKAL · SPELA OM. BLI BÄTTRE.</span></div></section>
-      <section class="arcade-pause" hidden><div class="arcade-panel"><span class="arcade-eyebrow">TA ETT ANDETAG</span><h2>Paus</h2><p>Spelet väntar här tills du är redo.</p><button type="button" class="arcade-primary" data-tool="resume">Fortsätt spela</button></div></section>
+      <section class="arcade-pause" hidden>
+        <div class="arcade-panel">
+          ${insignia(id)}
+          <span class="arcade-eyebrow"></span>
+          <h2>Paus</h2>
+          <p>Du fortsätter där du var.</p>
+          <button type="button" class="arcade-primary" data-tool="resume">Fortsätt spela <kbd>P</kbd></button>
+        </div>
+      </section>
     </div>`;
   container.append(root);
   const ui = root.querySelector('.arcade-ui');
   const panel = root.querySelector('.arcade-overlay');
   const primary = panel.querySelector('.arcade-primary');
   const pausePanel = root.querySelector('.arcade-pause');
+  pausePanel.querySelector('.arcade-eyebrow').textContent = title;
   const pauseButton = root.querySelector('[data-tool="pause"]');
   const soundButton = root.querySelector('[data-tool="sound"]');
   const hudLabel = root.querySelector('.arcade-label');
@@ -165,7 +183,7 @@ export function createArcade(container, options = {}) {
     oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
   }
   function updateMute() {
-    soundButton.textContent = muted ? 'Ljud av' : 'Ljud på';
+    soundButton.querySelector('span').textContent = muted ? 'Ljud av' : 'Ljud på';
     soundButton.setAttribute('aria-label', muted ? 'Slå på ljud' : 'Stäng av ljud');
     soundButton.setAttribute('aria-pressed', String(muted));
   }
@@ -222,7 +240,7 @@ export function createArcade(container, options = {}) {
     syncModal();
     root.classList.toggle('arcade-is-paused', paused);
     pauseButton.setAttribute('aria-pressed', String(paused));
-    pauseButton.textContent = paused ? 'Fortsätt' : 'Paus';
+    pauseButton.querySelector('span').textContent = paused ? 'Fortsätt' : 'Paus';
     pauseButton.setAttribute('aria-label', paused ? 'Fortsätt spela' : 'Pausa spelet');
     previous = performance.now();
     if (paused) {
