@@ -296,7 +296,10 @@ export async function mountTrophy(canvas, opts = {}) {
   // Ringar som markerar övergången bål/skaft och fotens kant
   [
     [0.28, 0.035, 1.19],
-    [1.0, 0.03, 0.08]
+    [1.0, 0.03, 0.08],
+    [1.315, 0.018, 2.7],
+    [1.333, 0.011, 2.78],
+    [0.35, 0.022, 0.8]
   ].forEach(([r, t, y]) => {
     const g = track(new THREE.TorusGeometry(r, t, 12, 96));
     g.rotateX(Math.PI / 2);
@@ -325,7 +328,7 @@ export async function mountTrophy(canvas, opts = {}) {
   }
 
   // Vinnarplåtar: fyra sidor, upp till fyra namn var (två kolumner × två rader)
-  const sorted = winners.slice().sort((a, b) => a.year - b.year);
+  const sorted = winners.slice().sort((a, b) => b.year - a.year);
   const perSide = Math.max(2, Math.ceil(sorted.length / 4));
   const plateGeo = track(new THREE.PlaneGeometry(2.3, 0.5));
   for (let side = 0; side < 4; side++) {
@@ -395,7 +398,7 @@ export async function mountTrophy(canvas, opts = {}) {
     );
     const decalMat = track(
       new THREE.MeshPhysicalMaterial({
-        color: GOLD_F0.clone().multiplyScalar(0.7),
+        color: 0x7d4a0b,
         metalness: 1,
         roughness: 0.5,
         alphaMap: tex,
@@ -416,8 +419,9 @@ export async function mountTrophy(canvas, opts = {}) {
   // ---- Kamera & storlek ----
   const target = new THREE.Vector3(0, 2.05, 0);
   function frame() {
-    const w = canvas.clientWidth || 1;
-    const h = canvas.clientHeight || 1;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // Passa in pokalens höjd (≈4.3) och bredd (≈4.5) med luft runt om
@@ -432,7 +436,7 @@ export async function mountTrophy(canvas, opts = {}) {
   frame();
 
   // ---- Interaktion: dra för att vrida, med tröghet ----
-  let rotY = -0.5;
+  let rotY = -0.16;
   let vel = 0;
   let dragging = false;
   let lastX = 0;
@@ -453,7 +457,10 @@ export async function mountTrophy(canvas, opts = {}) {
     lastX = e.clientX;
     vel = dx * 0.006;
     rotY += vel;
-    if (reducedMotion) render();
+    if (reducedMotion) {
+      trophy.rotation.y = rotY;
+      render();
+    }
   };
   const onUp = () => {
     dragging = false;
@@ -463,6 +470,16 @@ export async function mountTrophy(canvas, opts = {}) {
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
   canvas.addEventListener('pointerleave', () => (tiltTarget = 0));
+
+  // One quarter-turn reveals another set of winners. Keyboard and
+  // pointer users can inspect all four faces, even with reduced motion.
+  function turn() {
+    vel = 0;
+    const step = Math.PI / 2;
+    rotY = (Math.round(rotY / step) + 1) * step;
+    trophy.rotation.y = rotY;
+    render();
+  }
 
   // ---- Loop ----
   const timer = new THREE.Timer();
@@ -489,12 +506,12 @@ export async function mountTrophy(canvas, opts = {}) {
 
     if (!dragging) {
       vel *= Math.pow(0.04, dt);
-      rotY += vel + dt * 0.22;
+      rotY += vel;
     }
     tiltX += (tiltTarget - tiltX) * Math.min(1, dt * 4);
-    trophy.rotation.y = rotY + (1 - e) * 2.4;
+    trophy.rotation.y = rotY + (1 - e) * 0.55 + Math.sin(t * 0.46) * 0.19;
     trophy.rotation.x = tiltX;
-    trophy.position.y = (1 - e) * -0.6 + Math.sin(t * 0.8) * 0.03;
+    trophy.position.y = (1 - e) * -0.12;
     trophy.scale.setScalar(0.92 + 0.08 * e);
 
     const p = sparkGeo.attributes.position;
@@ -565,6 +582,7 @@ export async function mountTrophy(canvas, opts = {}) {
       shadowMat.opacity = theme === 'light' ? 0.45 : 0.8;
       if (!running) render();
     },
+    turn,
     pause: stop,
     resume: start,
     destroy() {

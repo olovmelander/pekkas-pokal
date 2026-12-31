@@ -969,34 +969,24 @@ npm run lint     # ESLint
 
 ### Formgivning
 
-Uttrycket är ett nordiskt pokalrum — en förgylld almanacka snarare än en
-instrumentpanel. Tre typsnitt med var sin uppgift: **Fraunces** för rubriker
-och siffror, **Schibsted Grotesk** för gränssnittet och **JetBrains Mono** för
-koordinater och små data. Guldet är den enda accentfärgen och ritas som
-polerad metall (`--metal-gold`, `--metal-silver`, `--metal-bronze`) — allt
-annat är varmt grått, så det som glänser betyder något: segrar, medaljer och
-det som går att klicka på. Mörkt tema är polarnatt, ljust tema är
-elfenbenspapper; sidan följer systemets val tills man själv byter.
+Höga kustens landskap, föreningens älg och pokalen sätter tonen. Mörkgrönt
+och elfenben ger texten kontrast. Guldet lyfter fram vinnare, medaljer och
+viktiga val. Sidan följer systemets färgtema tills man väljer ett eget.
+**Fraunces** används för rubriker och siffror, **Schibsted Grotesk** för
+gränssnittet och **JetBrains Mono** för koordinater och detaljer.
 
-Översikten öppnar med pokalen i 3D ([`src/scripts/trophy.js`](src/scripts/trophy.js)):
-en svarvad guldpokal på en lackad sockel med varje års vinnare graverad på
-mässingsplåtar och föreningens älg etsad på kupan. Det som får metall att se
-ut som metall är vad den speglar, så pokalen står i en liten fotostudio —
-en mörk kupol med softboxar, ett varmt svep bakom kameran och ett studsljus
-från golvet — bakad till en PMREM-miljö. Pokalen laddas efter sidan, ritar
-bara när den syns och ersätter en SVG-pokal som redan står på plats, så
-inget hoppar och inget saknas utan WebGL. Bakom den ligger höjdkurvor —
-Höga kusten, dit koordinaterna i loggan pekar.
+[Pokalen](src/scripts/trophy.js) har namnskyltar med vinnarna, de senaste
+på framsidan. Dra i pokalen eller välj **Vrid pokalen** för att se nästa sida.
+En stillbild av modellen visas under laddningen, vid datasparläge och om
+webbläsaren saknar WebGL.
 
-Diagrammen visar en deltagare i taget i guld – tryck på en linje eller ett namn
-under diagrammet för att följa någon annan – och kurvorna går aldrig utanför de
-verkliga värdena; det inställda året 2020 syns som ett skuggat band.
-Medaljracet visar när medaljerna kom, år för år, och snittplaceringen är
-sorterad med den bästa först. Alla tal skrivs på svenska med decimalkomma, och
-texten klarar WCAG AA-kontrast i båda temana. På telefon visar medaljtabellen
-guld, silver, brons och totalt på en rad. Innehåll som tonar in när man
-scrollar syns ändå från början och vid utskrift. Arkadens affischer är
-stillbilder ur spelen och visar en suddig miniatyr tills bilden har laddat.
+Sök med förstoringsglaset, Ctrl+K eller ⌘K. Skriv exempelvis ett namn, en
+plats eller ett år. Piltangenterna flyttar mellan träffarna och Enter öppnar
+valet. Sökningen hanterar svenska namn även på tangentbord utan å, ä och ö.
+I **Statistik** visar kort och tabell samma urval. Välj två personer för att
+ställa in **Duellen** och begränsa mötena till de valda åren.
+
+[Genomgång av gränssnittet och kontroller inför publicering](docs/design.md)
 
 ### Adresser
 
@@ -1011,6 +1001,7 @@ får rätt titel och bild i förhandsvisningen och sedan leder vidare till sidan
 | --- | --- |
 | `#/` | Översikten |
 | `#/medaljliga`, `#/historik`, `#/utmarkelser`, `#/statistik`, `#/sangbok`, `#/spel` | Vyerna |
+| `#/utmarkelser/<id>` | En utmärkelse, t.ex. `#/utmarkelser/win_streak_2` |
 | `#/sangbok/<id>` | En sång, t.ex. `#/sangbok/varat-pekkas` |
 | `#/deltagare/<namn>` | En profil: nyckeltal, placering per år, medaljer, utmärkelser och inbördes möten, t.ex. `#/deltagare/viktor-jones` |
 | `#/ar/<år>` | Årets sida: pall, alla resultat med Elo-förändring, arrangörer, karta, årets spel och sånger, t.ex. `#/ar/2019` |
@@ -1024,12 +1015,13 @@ får rätt titel och bild i förhandsvisningen och sedan leder vidare till sidan
 | --- | --- |
 | `index.html` | All markup: de sju vyerna, års- och profilsidan och spelscenen |
 | `src/scripts/app.js` | Hela applikationen: dataladdning, statistik, Elo, routing, rendering |
+| `src/scripts/explore.js` | Sökning, träfflistor och filter för arkivet |
 | `src/scripts/trophy.js` | Pokalen i 3D på översikten |
 | `src/scripts/achievement-engine.js` | Kör utmärkelsernas regler: vem som har vad, vilket år den låstes upp och vem som är närmast |
 | `src/data/achievements.js` | Alla utmärkelser: beskrivning, sällsynthet, poäng och regeln i kod |
 | `src/data/achievement-icons.js` | Pekkas egna ikoner för utmärkelserna: en ram per sällsynthet och en ritad symbol per utmärkelse |
 | `tests/achievements.test.js` | Tester för utmärkelserna mot de riktiga resultaten (`npx vitest run`) |
-| `src/styles/` | `main` (tokens/teman), `layout`, `components`, `pages` (års- och profilsidorna), `animations`, `games` (arkaden och spelscenen), `game-hud` (spelens delade HUD), `responsive` |
+| `src/styles/` | `fonts`, `main` (teman), `panorama` (översikt), `explore` (sökning och filter), `layout`, `components`, `pages` (års- och profilsidorna), `animations`, `games` (arkaden och spelscenen), `game-hud` (spelens delade HUD), `responsive` |
 | `src/games/shared/` | Delat av alla spel: `gfx` (grafikvakten: tålig efterbehandling, NaN-skydd, svart-bild-vakt, förkompilering, `?gfx=safe`), `people` med `people-*` (personsystemet: skelett, händer och grepp, ansikten, utseenden, poser, gång, publik) |
 | `src/games/pinball/` | Flipperspelet: `physics` (2D-kollision), `table` (layout + banans grafik), `meshes` (3D), `cabinet` (skåpet, toppboxen och glaset), `room` (arkadhallen), `showcase` (kameraturen före start), `dmd` (punktmatrisen), `fx` (gnistor, bollspår), `audio` (syntetiskt ljud), `hud` (paneler), `scores` (topplistan), `index` (spelloop) |
 | `src/games/fishing/` | Fiskespelet: `species` (procedurella fiskar), `world` (sjö, vattenshader), `scenery` (stranden, udden, speglingarna), `boat` (klinkbyggda ekan), `angler` (Erik i ekan, IK mot spöet), `fx` (stänk, bubblor, glimtar), `hud` (paneler, fångstdagbok), `progress` (uppdrag och rekord), `audio` (syntetiskt ljud), `index` (spelloop) |

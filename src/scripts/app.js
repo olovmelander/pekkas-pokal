@@ -9,6 +9,9 @@
  * #/spel/2024 …) so every view, profile, year and game has a link that can
  * be shared, and the back button closes what was opened on top.
  */
+import Chart from 'chart.js/auto';
+import L from 'leaflet';
+import { initSearch, searchIndex, matches, bindCollection } from './explore.js';
 import { insignia } from '../games/shared/insignia.js';
 
 (function () {
@@ -138,12 +141,14 @@ import { insignia } from '../games/shared/insignia.js';
     mapTiles: null,
     mapProvider: 0,
     mapTileTimer: null,
-    mapMarkers: [],
+    mapMarkers: new Map(),
     tourTimer: null,
+    popupTimer: null,
     tickerTimer: null,
     tickerIndex: 0,
     countdownTimer: null,
     photos: null,
+    photoManifest: null,
     medalSort: { key: 'rank', dir: 1 },
     filters: { participants: new Set(), years: new Set() },
     achCategory: 'all',
@@ -160,7 +165,7 @@ import { insignia } from '../games/shared/insignia.js';
     trophy: null,
     trophyLoading: false,
     booted: false,
-    tickerPaused: false,
+    showAward: null,
     showSong: null
   };
 
@@ -181,6 +186,7 @@ import { insignia } from '../games/shared/insignia.js';
   const GAMES = [
     {
       year: 2011,
+      category: 'strategy',
       format: '5 omgångar',
       title: 'Pekkas Fantasy',
       competition: 'Fantasy Premier League',
@@ -193,6 +199,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2012,
+      category: 'sport',
       format: 'Race & tid',
       title: 'Pekkas Gokart',
       competition: 'Gokart',
@@ -205,6 +212,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2013,
+      category: 'cup',
       format: '5 grenar',
       title: 'Pekkas Femkamp',
       competition: 'Femkamp',
@@ -217,6 +225,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2014,
+      category: 'cup',
       format: '5 grenar',
       title: 'Pekkas Parkmästare',
       competition: 'Mångkamp Uppsala',
@@ -229,6 +238,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2015,
+      category: 'cup',
       format: '5 grenar',
       title: 'Pekkas Bondespel',
       competition: 'Bondespelen',
@@ -241,6 +251,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2016,
+      category: 'cup',
       format: '3 grenar',
       title: 'Pekkas Gårdskamp',
       competition: 'Mångkamp Lundqvist',
@@ -253,6 +264,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2017,
+      category: 'sport',
       format: '3 etapper',
       title: 'Pekkas Triathlon',
       competition: 'Triathlon',
@@ -265,6 +277,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2018,
+      category: 'strategy',
       format: '3 givar',
       title: 'Pekkas Ambition',
       competition: 'Kortspel Ambition',
@@ -277,6 +290,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2026,
+      category: 'studio',
       format: 'Drejning',
       title: 'Pekkas Lerskulptur',
       competition: 'Lerskulptur',
@@ -291,6 +305,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2021,
+      category: 'studio',
       format: '3 verk',
       title: 'Pekkas Måleri',
       competition: 'Målning',
@@ -304,6 +319,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2019,
+      category: 'sport',
       format: '3 matcher',
       title: 'Pekkas Pingis',
       competition: 'Pingis',
@@ -318,6 +334,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2022,
+      category: 'sport',
       format: '25 duvor',
       title: 'Pekkas Lerduvor',
       competition: 'Skytte',
@@ -331,6 +348,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2023,
+      category: 'sport',
       format: '3 dueller',
       title: 'Pekkas Fäktning',
       competition: 'Fäktning',
@@ -345,6 +363,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2024,
+      category: 'sport',
       format: '3 kast',
       title: 'Pekkas Fiske',
       competition: 'Fisketävling',
@@ -358,6 +377,7 @@ import { insignia } from '../games/shared/insignia.js';
     },
     {
       year: 2025,
+      category: 'sport',
       format: '3 bollar',
       title: 'Pekkas Pokal Flipper',
       competition: 'Flipper',
@@ -696,11 +716,12 @@ import { insignia } from '../games/shared/insignia.js';
   /**
    * Head-to-head record between two participants across every year both started.
    */
-  function headToHead(idA, idB) {
+  function headToHead(idA, idB, years = null) {
     const meetings = [];
     let winsA = 0;
     let winsB = 0;
     App.stats.byYearAsc.forEach((comp) => {
+      if (years && !years.includes(comp.year)) return;
       const posA = comp.scores[idA];
       const posB = comp.scores[idB];
       if (posA == null || posB == null) return;
@@ -818,7 +839,6 @@ import { insignia } from '../games/shared/insignia.js';
     syncThemeChrome();
     applyChartTheme();
     rebuildCharts();
-    updateMapTiles();
     if (App.trophy) App.trophy.setTheme(next);
   }
 
@@ -826,7 +846,7 @@ import { insignia } from '../games/shared/insignia.js';
   function syncThemeChrome() {
     const t = currentTheme();
     $$('meta[name="theme-color"]').forEach((m) =>
-      m.setAttribute('content', t === 'dark' ? '#0b0c0f' : '#f4efe5')
+      m.setAttribute('content', t === 'dark' ? '#0a1e1c' : '#f6f5ee')
     );
     const btn = $('#theme-toggle');
     if (btn) btn.setAttribute('aria-label', t === 'dark' ? 'Byt till ljust tema' : 'Byt till mörkt tema');
@@ -1092,6 +1112,8 @@ import { insignia } from '../games/shared/insignia.js';
     if (canvas && describe) canvas.setAttribute('aria-label', describe);
   }
 
+  const participantByName = (name) => App.data.participants.find((p) => p.name === (name || '').trim());
+
   const personName = (id) => {
     const p = App.data.participants.find((x) => x.id === id);
     return p ? shortName(p.name) : '';
@@ -1116,39 +1138,49 @@ import { insignia } from '../games/shared/insignia.js';
     pin: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>'
   };
 
-  function renderHero() {
-    const { stats } = App;
-    const champ = stats.champion;
-    const { latest } = stats;
-
+  function renderChampion(champ, p) {
     const nameEl = $('#hero-champion');
     if (champ) {
-      // Förnamnet i förgylld kursiv, efternamnet rakt och ljust under —
-      // ett tidningsuppslag snarare än en etikett.
+      // Namnet leder direkt till försvararens profil.
       const parts = champ.trim().split(/\s+/);
       const last = parts.length > 1 ? parts.pop() : '';
       nameEl.innerHTML = `<span class="first">${esc(parts.join(' '))}</span>${
-        last ? `<span class="last">${esc(last)}</span>` : ''
+        last ? ` <span class="last">${esc(last)}</span>` : ''
       }`;
       nameEl.setAttribute('aria-label', champ);
     } else {
       nameEl.textContent = 'Okänd';
     }
+    if (p) {
+      const profile = document.createElement('a');
+      profile.href = personHash(p.id);
+      profile.append(...nameEl.childNodes);
+      profile.setAttribute('aria-label', `Visa profil för ${champ}`);
+      nameEl.append(profile);
+    }
+  }
+
+  function renderHero() {
+    const { stats } = App;
+    const champ = stats.champion;
+    const { latest } = stats;
+
     $('#hero-year').textContent = latest ? latest.year : '';
     if (latest) $('#hero-year').setAttribute('href', yearHash(latest.year));
 
-    const p = champ ? App.data.participants.find((x) => x.name === champ) : null;
+    const p = participantByName(champ);
+    renderChampion(champ, p);
     const s = p ? stats.per[p.id] : null;
 
     if (latest) {
-      const nth = s && ORDINALS[s.gold] ? ` — ${ORDINALS[s.gold]} segern` : '';
-      $('#hero-champion-meta').innerHTML = `Vann <strong>${esc(latest.name.trim())}</strong>${
+      $('#hero-results').href = yearHash(latest.year);
+      const nth = s && ORDINALS[s.gold] ? ` · ${ORDINALS[s.gold]} segern` : '';
+      $('#hero-champion-meta').innerHTML = `<strong>${esc(latest.name.trim())}</strong>${
         latest.location ? ` i ${esc(latest.location)}` : ''
-      } ${latest.year}${nth}.`;
+      }${nth}`;
     }
 
     if (s) {
-      // Etiketten står före talet för skärmläsare ("Guld: 4"), men visas under det
       const item = (disc, num, label, title) => `
         <li class="cm-item${disc ? '' : ' cm-avg'}"${title ? ` title="${esc(title)}"` : ''}>
           <span class="medal-disc ${disc}" aria-hidden="true">${disc ? '' : '⌀'}</span>
@@ -1171,7 +1203,7 @@ import { insignia } from '../games/shared/insignia.js';
     const play = $('#hero-play');
     if (play) {
       play.setAttribute('href', latestGame ? gameRoute(latestGame.year) : '#/spel');
-      play.textContent = latestGame ? `Spela ${latestGame.title.replace(/^Pekkas\s+/, '')}` : 'Till arkaden';
+      play.querySelector('span').textContent = latestGame ? `Spela ${latestGame.title.replace(/^Pekkas\s+/, '')}` : 'Till arkaden';
     }
   }
 
@@ -1222,20 +1254,27 @@ import { insignia } from '../games/shared/insignia.js';
       .filter((c) => c.winner)
       .map((c) => ({ year: c.year, name: c.winner }));
 
-    const load = () =>
+    const load = () => {
+      if (App.currentView !== 'overview' || !$('#game-stage').hidden) {
+        App.trophyLoading = false;
+        return;
+      }
       import(/* @vite-ignore */ new URL('src/scripts/trophy.js', document.baseURI).href)
         .then((mod) => mod.mountTrophy(canvas, { winners, reducedMotion: prefersReducedMotion() }))
         .then((trophy) => {
           App.trophy = trophy;
           trophy.setTheme(currentTheme());
           stage.classList.add('is-3d');
-          if (App.game) trophy.pause();
+          const turn = $('#trophy-turn');
+          turn.hidden = false;
+          turn.addEventListener('click', trophy.turn);
+          if (!$('#game-stage').hidden) trophy.pause();
         })
         .catch((err) => console.warn('Pokalen i 3D kunde inte laddas:', err))
         .finally(() => {
           App.trophyLoading = false;
         });
-
+    };
     if ('requestIdleCallback' in window) window.requestIdleCallback(load, { timeout: 1500 });
     else setTimeout(load, 400);
   }
@@ -1374,36 +1413,34 @@ import { insignia } from '../games/shared/insignia.js';
 
   function renderTicker() {
     const el = $('#fact-ticker');
-    const dots = $('#ticker-dots');
-    if (!App.facts.length) return;
-
     const n = App.facts.length;
-    dots.innerHTML = App.facts
-      .map((_, i) => `<button type="button" aria-label="Fakta ${i + 1} av ${n}"></button>`)
-      .join('');
-
+    if (!n) return;
+    const pause = $('#ticker-pause');
+    let paused = prefersReducedMotion();
+    let swapTimer;
     const show = (i, instant) => {
       App.tickerIndex = (i + n) % n;
       const apply = () => {
         el.textContent = App.facts[App.tickerIndex];
         el.classList.remove('swap');
-        $$('#ticker-dots button').forEach((d, di) => {
-          d.classList.toggle('on', di === App.tickerIndex);
-          d.setAttribute('aria-pressed', String(di === App.tickerIndex));
-        });
+        $('#fact-count').textContent = `${App.tickerIndex + 1} / ${n}`;
       };
-      if (instant) apply();
+      clearTimeout(swapTimer);
+      if (instant || prefersReducedMotion()) apply();
       else {
         el.classList.add('swap');
-        setTimeout(apply, 240);
+        swapTimer = setTimeout(apply, 220);
       }
     };
 
     const restart = () => {
       clearInterval(App.tickerTimer);
-      if (prefersReducedMotion()) return;
+      pause.classList.toggle('paused', paused);
+      pause.setAttribute('aria-label', paused ? 'Starta automatisk bläddring' : 'Pausa automatisk bläddring');
+      if (paused) return;
       App.tickerTimer = setInterval(() => {
-        if (App.tickerPaused || document.hidden || App.currentView !== 'overview') return;
+        if (document.hidden || App.currentView !== 'overview' || !$('#game-stage').hidden) return;
+        if (el.closest('.ticker-card').matches(':hover, :focus-within') && !pause.matches(':focus')) return;
         el.setAttribute('aria-live', 'off');
         show(App.tickerIndex + 1);
       }, 7000);
@@ -1415,88 +1452,48 @@ import { insignia } from '../games/shared/insignia.js';
       restart();
     };
 
-    dots.addEventListener('click', (e) => {
-      const b = e.target.closest('button');
-      if (b) manual(Array.from(dots.children).indexOf(b));
+    pause.addEventListener('click', () => {
+      paused = !paused;
+      restart();
     });
     $('#ticker-prev').addEventListener('click', () => manual(App.tickerIndex - 1));
     $('#ticker-next').addEventListener('click', () => manual(App.tickerIndex + 1));
-
-    // Pausa medan någon läser eller har fokus i kortet
-    const card = el.closest('.ticker-card');
-    card.addEventListener('mouseenter', () => (App.tickerPaused = true));
-    card.addEventListener('mouseleave', () => (App.tickerPaused = false));
-    card.addEventListener('focusin', () => (App.tickerPaused = true));
-    card.addEventListener('focusout', () => (App.tickerPaused = false));
 
     el.setAttribute('aria-live', 'off');
     show(0, true);
     restart();
   }
 
-  function animateCounter(el, target, suffix) {
-    if (prefersReducedMotion()) {
-      el.textContent = formatNumber(target) + (suffix || '');
-      return;
-    }
-    const dur = 1200;
-    const start = performance.now();
-    const step = (t) => {
-      const p = Math.min(1, (t - start) / dur);
-      const eased = 1 - Math.pow(1 - p, 4);
-      el.textContent = formatNumber(Math.round(target * eased)) + (suffix || '');
-      if (p < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-
   function renderKPIs() {
     const { stats, data } = App;
-    const winsLeader = stats.medalRank[0];
-    const hostLeader = [...Object.values(stats.per)].sort((a, b) => b.hostCount - a.hostCount)[0];
+    const years = stats.byYearAsc;
+    const since = years[0]?.year ?? 2011;
     const locations = new Set(stats.real.map((c) => c.location).filter(Boolean));
-    const years = stats.byYearAsc.length
-      ? `${stats.byYearAsc[0].year}–${stats.byYearAsc[stats.byYearAsc.length - 1].year}`
-      : '';
-
     const kpis = [
-      { icon: ICONS.trophy, value: stats.real.length, label: 'Tävlingar', sub: years, count: true },
-      { icon: ICONS.users, value: data.participants.length, label: 'Deltagare', sub: 'genom åren', count: true },
-      {
-        icon: ICONS.crown,
-        value: winsLeader ? shortName(winsLeader.participant.name) : '—',
-        label: 'Flest segrar',
-        sub: (() => {
-          if (!winsLeader) return '';
-          const tied = stats.medalRank.filter((s) => s.gold === winsLeader.gold && s !== winsLeader);
-          const wins = `${formatNumber(winsLeader.gold)} ${winsLeader.gold === 1 ? 'seger' : 'segrar'}`;
-          return tied.length
-            ? `${wins} · delas med ${tied.map((s) => shortName(s.participant.name)).join(', ')}`
-            : wins;
-        })()
-      },
-      { icon: ICONS.star, value: stats.champion ? shortName(stats.champion) : '—', label: 'Regerande mästare', sub: stats.latest ? `${stats.latest.name.trim()} ${stats.latest.year}` : '' },
-      { icon: ICONS.home, value: hostLeader && hostLeader.hostCount ? shortName(hostLeader.participant.name) : '—', label: 'Värdmästare', sub: hostLeader ? `${formatNumber(hostLeader.hostCount)} arrangemang` : '' },
-      { icon: ICONS.pin, value: locations.size, label: 'Platser', sub: 'besökta', count: true }
+      [ICONS.trophy, stats.real.length, 'Tävlingar', '#/historik'],
+      [ICONS.users, data.participants.length, 'Deltagare', '#/statistik'],
+      [ICONS.pin, locations.size, 'Platser', '#map'],
+      [ICONS.star, App.achievements.defs.length, 'Utmärkelser', '#/utmarkelser']
     ];
-
-    $('#kpi-grid').innerHTML = kpis
-      .map(
-        (k, i) => `
-        <div class="kpi stagger" role="listitem" style="--stagger-i:${i}">
-          <span class="kpi-value${k.count ? '' : ' is-name'}" data-count="${k.count ? k.value : ''}">${k.count ? formatNumber(k.value) : esc(k.value)}</span>
-          <span class="kpi-label">${esc(k.label)}</span>
-          ${k.sub ? `<span class="kpi-sub">${esc(k.sub)}</span>` : ''}
-        </div>`
-      )
-      .join('');
-
-    $$('#kpi-grid .kpi-value[data-count]').forEach((el) => {
-      const v = parseInt(el.getAttribute('data-count'), 10);
-      if (!isNaN(v)) animateCounter(el, v);
+    $('#kpi-grid').innerHTML = kpis.map(([icon, n, label, href]) => `
+      <div role="listitem"><a class="kpi-link" href="${href}">
+        <span aria-hidden="true">${icon}</span>
+        <strong>${formatNumber(n)}</strong><span>${label}</span>
+      </a></div>`).join('');
+    $('#kpi-grid a[href="#map"]').addEventListener('click', (e) => {
+      e.preventDefault();
+      $('.map-card').scrollIntoView({ block: 'start' });
+      $('#map-tour-btn').focus({ preventScroll: true });
     });
-
-    $('#year-range').textContent = `63.29°N 18.73°E · sedan ${stats.byYearAsc.length ? stats.byYearAsc[0].year : 2011}`;
+    $('#standings-preview').innerHTML = stats.medalRank.slice(0, 3).map((s, i) => {
+      const { name, id } = s.participant;
+      const medals = [['gold', 'guld'], ['silver', 'silver'], ['bronze', 'brons']]
+        .map(([key, label]) => `<span><i class="medal-dot ${key}"></i>${s[key]}<span class="visually-hidden"> ${label}</span></span>`)
+        .join('');
+      return `<li><a href="${personHash(id)}"><b>${i + 1}</b>${avatarHTML(name)}
+        <strong>${esc(name)}</strong><span class="medal-line">${medals}</span></a></li>`;
+    }).join('');
+    $('#year-range').textContent = `Sedan ${since}`;
     $('#footer-count').textContent = stats.real.length;
   }
 
@@ -1622,9 +1619,42 @@ import { insignia } from '../games/shared/insignia.js';
   const TILE_SILENCE_MS = 10000;
 
   function initMap() {
-    if (typeof L === 'undefined' || App.map) return;
-    const mapEl = document.getElementById('map');
-    if (!mapEl) return;
+    const select = $('#map-place');
+    const events = App.stats.byYearAsc.filter((c) => c.location);
+    for (const c of [...events].reverse()) select.add(new Option(`${c.year} · ${c.location}`, c.year));
+    select.addEventListener('change', () => {
+      stopMapTour();
+      const comp = events.find((c) => c.year === Number(select.value));
+      const link = $('#map-result');
+      link.hidden = !comp;
+      if (comp) {
+        link.href = yearHash(comp.year);
+        link.textContent = `${comp.name} · Resultat →`;
+      }
+      if (!App.map) return;
+      const marker = comp && App.mapMarkers.get(comp.location);
+      if (marker) focusLocation(marker);
+      else resetMap();
+    });
+
+    const mapEl = $('#map');
+    if (typeof L === 'undefined') {
+      mapEl.hidden = true;
+      $('.map-hint').hidden = true;
+      $('#map-tour-btn').hidden = true;
+      return;
+    }
+
+    // Only request tiles once the map approaches the viewport.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      mountMap();
+    }, { rootMargin: '350px' });
+    observer.observe(mapEl);
+  }
+
+  function mountMap() {
 
     App.map = L.map('map', {
       center: [61.8, 17.4],
@@ -1663,7 +1693,8 @@ import { insignia } from '../games/shared/insignia.js';
     });
 
     Object.entries(locations).forEach(([name, loc]) => {
-      const marker = L.marker(loc.coords, { icon: pinIcon }).addTo(App.map);
+      const marker = L.marker(loc.coords, { icon: pinIcon, title: name }).addTo(App.map);
+      marker.getElement().setAttribute('aria-label', name);
       const rows = loc.comps
         .sort((a, b) => a.year - b.year)
         .map(
@@ -1672,27 +1703,30 @@ import { insignia } from '../games/shared/insignia.js';
         )
         .join('');
       marker.bindPopup(`<div class="pop-title">${esc(name)}</div>${rows}`);
-      App.mapMarkers.push(marker);
+      App.mapMarkers.set(name, marker);
     });
 
     // Pin for the confirmed upcoming event, if its location is known
     const { event } = App;
-    if (event && event.location) {
+    if (event?.location && nextEventDate(App.stats).confirmed) {
       const coords = event.coords || LOCATION_COORDS[event.location];
       if (coords && !locations[event.location]) {
         const d = new Date(event.date);
-        const marker = L.marker(coords, { icon: nextIcon }).addTo(App.map);
+        const marker = L.marker(coords, { icon: nextIcon, title: event.location }).addTo(App.map);
         const hosts = (event.hosts || []).join(' & ');
         marker.bindPopup(
           `<div class="pop-title">${esc(event.location)}</div>` +
             `<div><strong>${d.getFullYear()}</strong> · Nästa tävling${hosts ? ` — arrangeras av ${esc(hosts)}` : ''}</div>`
         );
         marker.getElement()?.classList.add('map-pin-next');
-        App.mapMarkers.push(marker);
+        App.mapMarkers.set(event.location, marker);
       }
     }
 
+    $('#map-tour-btn').disabled = !App.mapMarkers.size;
     $('#map-tour-btn').addEventListener('click', toggleMapTour);
+    App.map.on('dragstart', stopMapTour);
+    if ($('#map-place').value) $('#map-place').dispatchEvent(new Event('change'));
   }
 
   /**
@@ -1741,28 +1775,55 @@ import { insignia } from '../games/shared/insignia.js';
     App.mapTiles = layer.addTo(App.map);
   }
 
-  function toggleMapTour() {
+  function stopMapTour() {
+    clearInterval(App.tourTimer);
+    clearTimeout(App.popupTimer);
+    App.tourTimer = null;
     const btn = $('#map-tour-btn');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.querySelector('span').textContent = 'Starta rundtur';
+  }
+
+  function resetMap() {
+    App.map.closePopup();
+    App.map.setView([61.8, 17.4], 5, { animate: false });
+  }
+
+  function focusLocation(marker) {
+    clearTimeout(App.popupTimer);
+    App.map.closePopup();
+    if (prefersReducedMotion()) {
+      App.map.setView(marker.getLatLng(), 11, { animate: false });
+      marker.openPopup();
+    } else {
+      App.map.flyTo(marker.getLatLng(), 11, { duration: 1.15 });
+      App.popupTimer = setTimeout(() => marker.openPopup(), 1150);
+    }
+  }
+
+  function toggleMapTour() {
     if (App.tourTimer) {
-      clearInterval(App.tourTimer);
-      App.tourTimer = null;
-      btn.setAttribute('aria-pressed', 'false');
-      btn.querySelector('span').textContent = 'Starta rundtur';
-      App.map.closePopup();
-      App.map.flyTo([61.8, 17.4], 5, { duration: 1.2 });
+      stopMapTour();
+      resetMap();
       return;
     }
+    $('#map-place').value = '';
+    $('#map-result').hidden = true;
+    const btn = $('#map-tour-btn');
     btn.setAttribute('aria-pressed', 'true');
     btn.querySelector('span').textContent = 'Stoppa';
+    const markers = [...App.mapMarkers.values()];
     let i = 0;
     const visit = () => {
-      const m = App.mapMarkers[i % App.mapMarkers.length];
-      App.map.flyTo(m.getLatLng(), 11, { duration: 1.6 });
-      setTimeout(() => m.openPopup(), 1400);
-      i++;
+      if (i === markers.length) {
+        stopMapTour();
+        resetMap();
+        return;
+      }
+      focusLocation(markers[i++]);
     };
     visit();
-    App.tourTimer = setInterval(visit, 4200);
+    App.tourTimer = setInterval(visit, 5000);
   }
 
   /* ======================================================================
@@ -1797,6 +1858,7 @@ import { insignia } from '../games/shared/insignia.js';
       .join('');
 
     renderMedalTable();
+    $('#medal-query').addEventListener('input', renderMedalTable);
     initMedalSort();
 
     renderMedalRace();
@@ -1919,7 +1981,11 @@ import { insignia } from '../games/shared/insignia.js';
     const { key, dir } = App.medalSort;
     const olympicRank = new Map(base.map((s, i) => [s.participant.id, i + 1]));
 
-    const rows = [...base];
+    const query = $('#medal-query').value;
+    const rows = base.filter(({ participant }) => matches(query, participant.name));
+    $('#medal-status').textContent = query.trim()
+      ? (rows.length ? `${rows.length} av ${base.length} deltagare` : 'Inga träffar. Prova ett annat namn.')
+      : '';
     if (MEDAL_SORTERS[key]) {
       rows.sort((a, b) => MEDAL_SORTERS[key](a, b) * dir);
     } else if (dir === -1) {
@@ -1960,7 +2026,7 @@ import { insignia } from '../games/shared/insignia.js';
       const asc = naturalAsc ? dir === 1 : dir === -1;
       th.setAttribute('aria-sort', active ? (asc ? 'ascending' : 'descending') : 'none');
       const arrow = th.querySelector('.sort-arrow');
-      if (arrow) arrow.textContent = active ? (dir === 1 ? '↓' : '↑') : '';
+      if (arrow) arrow.textContent = active ? (asc ? '↑' : '↓') : '';
     });
   }
 
@@ -2019,7 +2085,7 @@ import { insignia } from '../games/shared/insignia.js';
   function renderTimeline() {
     const comps = App.data.competitions; // already newest first
     const latestYear = App.stats.latest ? App.stats.latest.year : null;
-    const gameYears = new Set(GAMES.map((g) => g.year));
+    const gameYears = new Map(GAMES.map((g) => [g.year, g]));
     const first = App.stats.byYearAsc[0];
     if (first) {
       $('#history-sub').textContent = `${App.stats.real.length} upplagor sedan ${first.year} — gren, plats, pall och arrangörer.`;
@@ -2051,6 +2117,7 @@ import { insignia } from '../games/shared/insignia.js';
           })
           .join('');
 
+        const game = gameYears.get(comp.year);
         const hosts = [comp.arranger3rd, comp.arrangerSecondLast].filter(Boolean).join(' & ');
 
         return `
@@ -2060,13 +2127,15 @@ import { insignia } from '../games/shared/insignia.js';
           </div>
           <div class="tl-card">
             <img class="tl-photo" data-photo-year="${comp.year}" alt="Foto från ${comp.year}" loading="lazy" hidden />
+            ${game ? `<a class="tl-cover" href="${gameRoute(comp.year)}" aria-label="Spela ${esc(game.title)}">
+              <img src="${game.cover}" loading="lazy" decoding="async" alt="" />
+              <span>${insignia(game.module.split('/').at(-2))} Spela</span></a>` : ''}
             <div class="tl-main">
-              <h3 class="tl-name">${esc(comp.name.trim())}</h3>
+              <h3 class="tl-name"><a href="${yearHash(comp.year)}">${esc(comp.name.trim())}</a></h3>
               <p class="tl-meta">
                 ${comp.location ? `<span class="tl-loc">${ICONS.pin} ${esc(comp.location)}</span>` : ''}
-                <span>${comp.participantCount} deltagare</span>
+                <span>${comp.participantCount} ${comp.blank.length ? 'kända resultat' : 'deltagare'}</span>
                 ${hosts ? `<span>Arrangörer: ${esc(hosts)}</span>` : ''}
-                ${gameYears.has(comp.year) ? `<a class="tl-play" href="${gameRoute(comp.year)}">Spela årets spel</a>` : ''}
               </p>
             </div>
             <ol class="tl-podium" aria-label="Pallen ${comp.year}">${podium}</ol>
@@ -2076,7 +2145,21 @@ import { insignia } from '../games/shared/insignia.js';
       })
       .join('');
 
-    loadTimelinePhotos();
+    const form = $('#archive-filters');
+    const { order } = form.elements;
+    const entries = $$('#timeline .tl-item').map((element, i) => ({ element, item: comps[i] }));
+    const sort = () => {
+      const ordered = order.value === 'early' ? [...entries].reverse() : entries;
+      $('#timeline').replaceChildren(...ordered.map((entry) => entry.element));
+    };
+    order.addEventListener('change', sort);
+    form.addEventListener('reset', () => requestAnimationFrame(sort));
+    bindCollection(form, entries, (c, query) => {
+      const podium = App.data.participants.filter((p) => c.scores[p.id] <= 3).map((p) => p.name);
+      return matches(query, c.year, c.name, c.location, c.isCovid ? 'Inställd pandemi' : '',
+        c.arranger3rd, c.arrangerSecondLast, ...podium);
+    }, 'år');
+    App.photoManifest = loadTimelinePhotos();
   }
 
   /**
@@ -2127,12 +2210,10 @@ import { insignia } from '../games/shared/insignia.js';
 
   /** Årets foto, om det finns: manifestet svarar direkt, annars provar vi
    *  filen. onFound får en absolut adress; saknas bilden händer ingenting. */
-  function photoFor(year, onFound) {
-    if (!App.photos) {
-      probePhoto(year, onFound);
-      return;
-    }
-    if (App.photos[year]) onFound(new URL(App.photos[year], document.baseURI).toString());
+  async function photoFor(year, onFound) {
+    await App.photoManifest;
+    if (!App.photos) probePhoto(year, onFound);
+    else if (App.photos[year]) onFound(new URL(App.photos[year], document.baseURI).toString());
   }
 
   /* ======================================================================
@@ -2228,7 +2309,8 @@ import { insignia } from '../games/shared/insignia.js';
             const d = defById[id];
             const y = achYear(name, id);
             const label = `${d.name}${y ? ` (${d.title ? 'sedan ' : ''}${y})` : ''} — ${d.desc}`;
-            return `<span class="badge rarity-${esc(d.rarity)}" title="${esc(label)}" tabindex="0" role="img" aria-label="${esc(label)}">${achBadge(d)}</span>`;
+            return `<button type="button" class="badge rarity-${esc(d.rarity)}" title="${esc(label)}"
+              aria-pressed="false" aria-label="${esc(label)}">${achBadge(d)}</button>`;
           })
           .join('');
         return `
@@ -2245,12 +2327,26 @@ import { insignia } from '../games/shared/insignia.js';
             </div>
             <div class="pcard-points"><div class="val">${pts}</div><div class="lbl">poäng</div></div>
           </div>
-          <div class="pcard-badges">${badges || '<span class="pcard-empty">Inga utmärkelser ännu — men året är ungt.</span>'}</div>
+          <div class="pcard-badges">${badges || '<span class="pcard-empty">Inga utmärkelser ännu.</span>'}</div>
+          <p class="badge-detail" role="status"></p>
         </div>`;
       })
       .join('');
 
-    // Category chips
+    $('#participant-ach-grid').addEventListener('click', (e) => {
+      const badge = e.target.closest('button.badge');
+      if (!badge) return;
+      const card = badge.closest('.pcard');
+      const open = badge.getAttribute('aria-pressed') === 'false';
+      $$('.badge', card).forEach((b) => b.setAttribute('aria-pressed', String(open && b === badge)));
+      $('.badge-detail', card).textContent = open ? badge.title : '';
+    });
+    bindPanels($('#view-achievements .section-switch'));
+
+    bindAwardFilters(defs, holdersByAch);
+  }
+
+  function bindAwardFilters(defs, holdersByAch) {
     const catLabels = { all: 'Alla', ...(window.ACHIEVEMENT_CATEGORIES || {}) };
     const cats = ['all', ...new Set(defs.map((d) => d.category))];
     const countIn = (c) => defs.filter((d) => c === 'all' || d.category === c).length;
@@ -2261,18 +2357,52 @@ import { insignia } from '../games/shared/insignia.js';
       )
       .join('');
 
-    $$('#ach-category-filters .chip').forEach((chip) =>
-      chip.addEventListener('click', () => {
-        App.achCategory = chip.getAttribute('data-cat');
-        renderAchievementGrid(holdersByAch);
-        $$('#ach-category-filters .chip').forEach((c) => {
-          c.classList.toggle('active', c === chip);
-          c.setAttribute('aria-pressed', String(c === chip));
-        });
-      })
-    );
+    const refresh = () => {
+      for (const chip of $$('#ach-category-filters .chip')) {
+        const on = chip.dataset.cat === App.achCategory;
+        chip.classList.toggle('active', on);
+        chip.setAttribute('aria-pressed', String(on));
+      }
+      renderAchievementGrid(holdersByAch);
+    };
 
-    renderAchievementGrid(holdersByAch);
+    let selected = null;
+    const change = () => {
+      if (selected) {
+        history.replaceState(history.state, '', '#/utmarkelser');
+        App.appliedHash = location.hash;
+        selected = null;
+      }
+      refresh();
+    };
+    $('#ach-category-filters').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-cat]');
+      if (!chip) return;
+      App.achCategory = chip.dataset.cat;
+      change();
+    });
+    const setFilter = (text) => {
+      $('#award-query').value = text;
+      $('#award-rarity').value = '';
+      App.achCategory = 'all';
+    };
+    $('#award-query').addEventListener('input', change);
+    $('#award-rarity').addEventListener('change', change);
+    $('#award-clear').addEventListener('click', () => {
+      setFilter('');
+      change();
+      $('#award-query').focus();
+    });
+    App.showAward = (id) => {
+      const award = defs.find((d) => d.id === id);
+      if (!award && !selected) return;
+      selected = award;
+      $('[aria-controls="award-catalog"]').click();
+      setFilter(award ? award.name : '');
+      refresh();
+      if (award) $('#award-query').scrollIntoView({ block: 'center', behavior: 'instant' });
+    };
+    refresh();
   }
 
   function renderAchievementGrid(holdersByAch) {
@@ -2285,7 +2415,11 @@ import { insignia } from '../games/shared/insignia.js';
       rare: 'Sällsynt',
       common: 'Vanlig'
     };
+    const q = $('#award-query').value;
+    const rarity = $('#award-rarity').value;
+    $('#award-clear').disabled = !(q || rarity || App.achCategory !== 'all');
     const list = defs
+      .filter((d) => (!rarity || d.rarity === rarity) && matches(q, d.name, d.desc, ...holdersByAch[d.id]))
       .filter((d) => App.achCategory === 'all' || d.category === App.achCategory)
       .sort((a, b) => rarityOrder[a.rarity] - rarityOrder[b.rarity]);
 
@@ -2295,7 +2429,7 @@ import { insignia } from '../games/shared/insignia.js';
       const unlocked = holders.length > 0;
       const who = (n) => {
         const y = achYear(n, d.id);
-        return `<li><strong>${esc(shortName(n))}</strong>${y ? `<span class="ach-year">${d.title ? 'sedan ' : ''}${y}</span>` : ''}</li>`;
+        return `<li><strong>${personLink(shortName(n), participantByName(n).id)}</strong>${y ? `<span class="ach-year">${d.title ? 'sedan ' : ''}${y}</span>` : ''}</li>`;
       };
       let holderHTML;
       if (unlocked) {
@@ -2329,9 +2463,27 @@ import { insignia } from '../games/shared/insignia.js';
     const unlocked = list.filter((d) => holdersByAch[d.id].length > 0);
     const locked = list.filter((d) => holdersByAch[d.id].length === 0);
 
-    $('#ach-grid').innerHTML = unlocked.length
+    $('#ach-grid').innerHTML = list.length
       ? unlocked.map(card).join('')
-      : '<p class="h2h-empty">Ingen har låst upp någon utmärkelse i den här kategorin än.</p>';
+      : '<p class="empty-note">Inga träffar. Prova en annan nivå eller kategori.</p>';
+    // Keep the gallery short on first visit. Filtered results stay together.
+    const cards = $$('#ach-grid .ach-card');
+    const more = $('#ach-more');
+    let shown = q.trim() || rarity || App.achCategory !== 'all' ? cards.length : 12;
+    const revealCards = () => {
+      cards.forEach((element, index) => { element.hidden = index >= shown; });
+      more.hidden = cards.length <= shown;
+      more.textContent = `Visa fler · ${Math.min(shown, cards.length)} av ${cards.length}`;
+    };
+    more.onclick = () => {
+      const first = cards[shown];
+      shown += 12;
+      revealCards();
+      first.tabIndex = -1;
+      first.focus({ preventScroll: true });
+    };
+    revealCards();
+    $('#ach-locked').open = !!q.trim() || !unlocked.length;
     $('#ach-locked-grid').innerHTML = locked.map(card).join('');
     $('#ach-locked').hidden = locked.length === 0;
     $('#ach-locked-label').textContent = `Ännu inte upplåsta (${locked.length})`;
@@ -2353,6 +2505,36 @@ import { insignia } from '../games/shared/insignia.js';
     return all.filter((y) => App.filters.years.size === 0 || App.filters.years.has(y));
   }
 
+  function bindPanels(group, initial = 0) {
+    const buttons = $$('button[aria-controls]', group);
+    const select = (btn) => buttons.forEach((b) => {
+      b.setAttribute('aria-pressed', String(b === btn));
+      document.getElementById(b.getAttribute('aria-controls')).hidden = b !== btn;
+    });
+    buttons.forEach((btn) => btn.addEventListener('click', () => select(btn)));
+    select(buttons[initial]);
+  }
+
+  // The compact table and cards use the exact same selection and statistics.
+  const comparison = { rows: [], metric: 'avg', ascending: true };
+
+  function renderComparison() {
+    const { metric, ascending, rows } = comparison;
+    for (const button of $$('#comparison button')) {
+      const current = button.dataset.metric === metric;
+      button.parentElement.setAttribute('aria-sort', current ? (ascending ? 'ascending' : 'descending') : 'none');
+    }
+    const byName = (a, b) => a.name.localeCompare(b.name, 'sv');
+    const order = metric === 'name' ? byName : (a, b) => a[metric] - b[metric];
+    const sorted = rows.slice().sort((a, b) => (ascending ? order(a, b) : order(b, a)) || byName(a, b));
+    $('#comparison tbody').innerHTML = sorted.map(({ id, name, avg, best, golds, starts }) => `
+      <tr>
+        <th scope="row">${personLink(shortName(name), id)}</th>
+        <td>${formatNumber(avg, 1)}</td><td>${ordinalShort(best)}</td>
+        <td>${golds}</td><td>${starts}</td>
+      </tr>`).join('');
+  }
+
   function renderFilters() {
     const parts = App.data.participants.filter((p) => App.stats.per[p.id].starts > 0);
     $('#filter-participants').innerHTML =
@@ -2365,6 +2547,32 @@ import { insignia } from '../games/shared/insignia.js';
     $('#filter-years').innerHTML =
       `<button class="chip active" data-y="all">Alla</button>${
         years.map((y) => `<button class="chip" data-y="${y}">${y}</button>`).join('')}`;
+
+    const options = $('.filter-options');
+    options.open = !window.matchMedia('(max-width: 760px)').matches;
+    bindPanels($('#stats-mode'), options.open ? 0 : 1);
+    $('#comparison thead').addEventListener('click', (e) => {
+      const metric = e.target.closest('button')?.dataset.metric;
+      if (!metric) return;
+      comparison.ascending = comparison.metric === metric
+        ? !comparison.ascending
+        : !['golds', 'starts'].includes(metric);
+      comparison.metric = metric;
+      renderComparison();
+    });
+
+    $('#recent-years').addEventListener('click', (e) => {
+      const quick = e.target.closest('button');
+      if (!quick) return;
+      const n = Number(quick.dataset.span);
+      App.filters.years = new Set(n ? years.slice(-n) : []);
+      syncFilterChips();
+      renderStatsView();
+    });
+    $('#show-duel').addEventListener('click', () => {
+      $('#h2h-card').scrollIntoView({ block: 'start' });
+      $('#h2h-card').focus({ preventScroll: true });
+    });
 
     $('#filter-participants').addEventListener('click', (e) => {
       const chip = e.target.closest('.chip');
@@ -2404,20 +2612,35 @@ import { insignia } from '../games/shared/insignia.js';
   }
 
   function syncFilterChips() {
-    $$('#filter-participants .chip').forEach((chip) => {
-      const id = chip.getAttribute('data-p');
-      chip.classList.toggle(
-        'active',
-        id === 'all' ? App.filters.participants.size === 0 : App.filters.participants.has(id)
-      );
-    });
-    $$('#filter-years .chip').forEach((chip) => {
-      const y = chip.getAttribute('data-y');
-      chip.classList.toggle(
-        'active',
-        y === 'all' ? App.filters.years.size === 0 : App.filters.years.has(parseInt(y, 10))
-      );
-    });
+    const { participants, years } = App.filters;
+    for (const chip of $$('.filter-options .chip')) {
+      const { p, y } = chip.dataset;
+      const selected = p ? participants : years;
+      const active = (p || y) === 'all' ? !selected.size : selected.has(p || Number(y));
+      chip.classList.toggle('active', active);
+      chip.setAttribute('aria-pressed', String(active));
+    }
+    syncSelectedYears(participants, years);
+    if (participants.size === 2) {
+      [App.h2h.a, App.h2h.b] = participants;
+      $('#h2h-a').value = App.h2h.a;
+      $('#h2h-b').value = App.h2h.b;
+    }
+    if (App.h2h.a) renderH2H();
+  }
+
+  function syncSelectedYears(participants, years) {
+    const allYears = App.stats.byYearAsc.map((c) => c.year);
+    for (const btn of $$('#recent-years button')) {
+      const n = Number(btn.dataset.span);
+      const active = n ? n === years.size && allYears.slice(-n).every((y) => years.has(y)) : !years.size;
+      btn.setAttribute('aria-pressed', String(active));
+    }
+    $('#filter-reset').disabled = !participants.size && !years.size;
+    const names = participants.size > 2 ? `${participants.size} deltagare` : [...participants].map(personName).join(', ');
+    $('.filter-options summary').textContent = participants.size || years.size
+      ? `${names || 'Alla deltagare'} · ${years.size || allYears.length} år`
+      : 'Deltagare och enskilda år';
   }
 
   function sparklineSVG(points, maxPos, title) {
@@ -2437,25 +2660,29 @@ import { insignia } from '../games/shared/insignia.js';
     return `<svg class="sparkline" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${tip}<path class="area" d="${area}"/><path class="line" d="${line}"/>${dots}</svg>`;
   }
 
-  function renderStatsView() {
-    const years = activeYears();
-    const parts = activeParticipants().filter((p) => {
-      const s = App.stats.per[p.id];
-      return years.some((y) => s.yearPositions[y] != null);
+  function renderSelectedResults(parts, years) {
+    const range = years.length === 1 ? years[0] : `${years.length} år`;
+    $('#stats-count').textContent = `${parts.length} deltagare · ${range}`;
+    $('#stats-empty').hidden = !!parts.length;
+    $('#selection-charts').hidden = !parts.length;
+    $('#stats-mode').hidden = !parts.length;
+    const maxPos = Math.max(...App.stats.real.map((c) => c.participantCount), 4);
+    comparison.rows = parts.map(({ name, id }) => {
+      const { yearPositions } = App.stats.per[id];
+      const played = years.filter((y) => yearPositions[y] != null);
+      const positions = played.map((y) => yearPositions[y]);
+      return {
+        name, id, played, positions, starts: played.length,
+        avg: positions.reduce((a, b) => a + b, 0) / played.length,
+        best: Math.min(...positions),
+        golds: positions.filter((pos) => pos === 1).length
+      };
     });
-
-    // Competitor cards
-    $('#competitor-grid').innerHTML = parts
+    renderComparison();
+    $('#competitor-grid').innerHTML = comparison.rows
       .map((p, i) => {
-        const s = App.stats.per[p.id];
-        const positions = years.map((y) => s.yearPositions[y]).filter((v) => v != null);
-        const avg = positions.length ? positions.reduce((a, b) => a + b, 0) / positions.length : null;
-        const best = positions.length ? Math.min(...positions) : null;
-        const golds = years.filter((y) => s.yearPositions[y] === 1).length;
-        const maxPos = Math.max(...App.stats.real.map((c) => c.participantCount), 4);
-        const seq = years.map((y) => s.yearPositions[y]).filter((v) => v != null);
-        const played = years.filter((y) => s.yearPositions[y] != null);
-        const tip = `${shortName(p.name)}: ${played.map((y) => `${y} ${ordinalShort(s.yearPositions[y])}`).join(', ')} · snitt ${formatNumber(avg, 1)}`;
+        const { played, avg, best, golds, positions } = p;
+        const tip = `${shortName(p.name)}: ${played.map((y, idx) => `${y} ${ordinalShort(positions[idx])}`).join(', ')} · snitt ${formatNumber(avg, 1)}`;
         return `
         <div class="card ccard stagger" style="--stagger-i:${Math.min(i, 8)}">
           <div class="ccard-top">
@@ -2465,7 +2692,7 @@ import { insignia } from '../games/shared/insignia.js';
               <div class="ccard-medals">${formatNumber(golds)} guld · ${formatNumber(positions.length)} ${positions.length === 1 ? 'start' : 'starter'} i urvalet</div>
             </div>
           </div>
-          ${sparklineSVG(seq, maxPos, tip)}
+          ${sparklineSVG(positions, maxPos, tip)}
           <div class="ccard-stats">
             <div class="ccard-stat"><div class="val">${formatNumber(avg, 1)}</div><div class="lbl">Snitt&shy;placering</div></div>
             <div class="ccard-stat"><div class="val">${best != null ? ordinalShort(best) : '—'}</div><div class="lbl">Bästa plats</div></div>
@@ -2474,6 +2701,16 @@ import { insignia } from '../games/shared/insignia.js';
         </div>`;
       })
       .join('');
+  }
+
+  function renderStatsView() {
+    const years = activeYears();
+    const parts = activeParticipants().filter((p) => {
+      const s = App.stats.per[p.id];
+      return years.some((y) => s.yearPositions[y] != null);
+    });
+
+    renderSelectedResults(parts, years);
 
     // Vem är markerad i linjediagrammen? Den som senast lades till i
     // deltagarfiltret, annars den som valts med chips eller tryck, annars ettan.
@@ -2761,11 +2998,11 @@ import { insignia } from '../games/shared/insignia.js';
       return;
     }
 
-    const { meetings, winsA, winsB } = headToHead(a, b);
+    const { meetings, winsA, winsB } = headToHead(a, b, activeYears());
     if (!meetings.length) {
       $('#h2h-result').innerHTML = `<p class="h2h-empty">${esc(shortName(pa.name))} och ${esc(
         shortName(pb.name)
-      )} har aldrig ställt upp samma år.</p>`;
+      )} har inga gemensamma resultat under valda år.</p>`;
       return;
     }
 
@@ -2949,6 +3186,18 @@ import { insignia } from '../games/shared/insignia.js';
     if (!picker || !sheet || typeof PEKKAS_SONGS === 'undefined') return;
 
     const songs = PEKKAS_SONGS;
+    const form = $('#song-filters');
+    const smaller = $('#text-smaller');
+    const larger = $('#text-larger');
+    let level = 0;
+    const size = (step) => {
+      level = Math.max(-1, Math.min(3, level + step));
+      sheet.style.setProperty('--reading-size', String(1 + level * 0.15));
+      smaller.disabled = level === -1;
+      larger.disabled = level === 3;
+    };
+    smaller.addEventListener('click', () => size(-1));
+    larger.addEventListener('click', () => size(1));
 
     picker.innerHTML = songs
       .map(
@@ -2960,13 +3209,20 @@ import { insignia } from '../games/shared/insignia.js';
       )
       .join('');
 
+    const entries = $$('#song-picker .song-chip').map((element, i) => ({ element, item: songs[i] }));
+    bindCollection(form, entries, (song, q) => matches(q, song.year, song.title, song.author, song.subtitle), 'sånger');
+
     const show = (id) => {
       const song = songs.find((x) => x.id === id) || songs[0];
       $$('#song-picker .song-chip').forEach((b) => {
         const on = b.dataset.song === song.id;
         b.classList.toggle('active', on);
-        if (on) b.setAttribute('aria-current', 'true');
-        else b.removeAttribute('aria-current');
+        if (on) {
+          b.setAttribute('aria-current', 'true');
+          if (b.hidden) form.reset();
+          if (picker.scrollWidth > picker.clientWidth) picker.scrollLeft = b.offsetLeft - picker.offsetLeft;
+          if (picker.scrollHeight > picker.clientHeight) picker.scrollTop = b.offsetTop - picker.clientHeight / 3;
+        } else b.removeAttribute('aria-current');
       });
       const lines = song.lines
         .map((line) => {
@@ -2997,6 +3253,7 @@ import { insignia } from '../games/shared/insignia.js';
       const song = show(btn.dataset.song);
       // Sångvalet byter adress utan att fylla historiken — det är en flik
       history.replaceState(history.state, '', `#/sangbok/${song.id}`);
+      App.appliedHash = location.hash;
       if (window.matchMedia('(max-width: 1024px)').matches) {
         sheet.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
       }
@@ -3060,6 +3317,17 @@ import { insignia } from '../games/shared/insignia.js';
       )
       .join('');
     $('#games-soon-heading').hidden = soon.length === 0;
+    const entries = $$('#game-grid .game-card').map((element, i) => ({
+      element, item: { ...byYear[playable[i].year], location: playable[i].location }
+    }));
+    bindCollection($('#games-filters'), entries, (game, query, category) => {
+      return (!category || game.category === category)
+        && matches(query, game.year, game.location, game.title, game.competition, game.tagline);
+    }, 'spel', (count) => { $('#game-surprise').disabled = count < 2; });
+    $('#game-surprise').addEventListener('click', () => {
+      const choices = entries.filter(({ element }) => !element.hidden);
+      if (choices.length) choices[Math.floor(Math.random() * choices.length)].element.click();
+    });
   }
 
   /** Each game may ship its own stylesheet next to its module. Loaded once,
@@ -3077,6 +3345,39 @@ import { insignia } from '../games/shared/insignia.js';
     });
   }
 
+  function setGameActive(active) {
+    document.body.classList.toggle('game-open', active);
+    for (const other of $$('body > header, main, body > footer, .tab-bar, .skip-link')) {
+      other.inert = active;
+    }
+  }
+
+  function openGameStage(game) {
+    const stage = $('#game-stage');
+    const loading = $('#game-loading');
+    $('#game-loading-year').textContent = game.year;
+    $('#loading-crest').innerHTML = insignia(game.module.split('/').at(-2));
+    $('#game-retry').hidden = true;
+    $('#game-loading-title').textContent = game.title;
+    $('#game-loading-tagline').textContent = game.tagline;
+    loading.style.setProperty('--g1', game.colors[0]);
+    loading.style.setProperty('--poster', `url("${new URL(game.cover, document.baseURI).href}")`);
+    $('#game-loading-text').textContent = 'Bygger scenen…';
+    $('.game-spinner').style.display = '';
+    stage.removeAttribute('data-layout');
+    if (!App.lastFocusBeforeGame) App.lastFocusBeforeGame = document.activeElement;
+    stage.hidden = false;
+    loading.hidden = false;
+    setGameActive(true);
+    // Spelscenen har ett eget laddkort; webbplatsens laddskärm får inte
+    // ligga kvar och tona ovanpå spelet (t.ex. när sidan laddas om inne i
+    // ett spel och spelet startar medan sidan fortfarande bygger vyerna).
+    $('#loading-screen').classList.add('hidden');
+    $('#game-close').focus({ preventScroll: true });
+    if (App.trophy) App.trophy.pause();
+    return { stage, loading };
+  }
+
   async function launchGame(year) {
     const game = GAMES.find((g) => g.year === year);
     if (!game) return;
@@ -3087,28 +3388,9 @@ import { insignia } from '../games/shared/insignia.js';
     // sena spelet inte monteras i en stängd scen.
     const token = ++App.gameToken;
     App.gameLoadingYear = year;
+    if (App.map) stopMapTour();
 
-    const stage = $('#game-stage');
-    const loading = $('#game-loading');
-    $('#game-loading-year').textContent = year;
-    $('#game-loading-title').textContent = game.title;
-    $('#game-loading-tagline').textContent = game.tagline;
-    loading.style.setProperty('--g1', game.colors[0]);
-    loading.style.setProperty('--g2', game.colors[1]);
-    $('#game-loading-text').textContent = 'Bygger scenen…';
-    $('.game-spinner').style.display = '';
-    stage.removeAttribute('data-layout');
-    stage.hidden = false;
-    loading.hidden = false;
-    document.body.classList.add('game-open');
-    // Spelscenen har ett eget laddkort; webbplatsens laddskärm får inte
-    // ligga kvar och tona ovanpå spelet (t.ex. när sidan laddas om inne i
-    // ett spel och spelet startar medan sidan fortfarande bygger vyerna).
-    $('#loading-screen').classList.add('hidden');
-    if (!App.lastFocusBeforeGame) App.lastFocusBeforeGame = document.activeElement;
-    $('#game-close').focus({ preventScroll: true });
-    if (App.trophy) App.trophy.pause();
-
+    const { stage, loading } = openGameStage(game);
     try {
       const url = new URL(game.module, document.baseURI).href;
       const [mod] = await Promise.all([
@@ -3143,6 +3425,8 @@ import { insignia } from '../games/shared/insignia.js';
       $('#game-loading-text').textContent =
         'Kunde inte ladda spelet. Kontrollera nätverket och försök igen.';
       $('.game-spinner').style.display = 'none';
+      $('#game-retry').hidden = false;
+      $('#game-retry').focus({ preventScroll: true });
     } finally {
       if (token === App.gameToken) App.gameLoadingYear = null;
     }
@@ -3165,8 +3449,9 @@ import { insignia } from '../games/shared/insignia.js';
     $('#game-mount').innerHTML = '';
     stage.hidden = true;
     stage.removeAttribute('data-layout');
-    document.body.classList.remove('game-open');
+    setGameActive(false);
     if (App.trophy) App.trophy.resume();
+    else if (App.currentView === 'overview') initTrophy();
     const back = App.lastFocusBeforeGame;
     App.lastFocusBeforeGame = null;
     if (back && back.focus && document.contains(back)) back.focus({ preventScroll: true });
@@ -3196,8 +3481,6 @@ import { insignia } from '../games/shared/insignia.js';
   function medalClassFor(pos) {
     return pos === 1 ? 'gold' : pos === 2 ? 'silver' : pos === 3 ? 'bronze' : '';
   }
-
-  const participantByName = (name) => App.data.participants.find((p) => p.name === (name || '').trim());
 
   /** ["A"] → "A", ["A", "B", "C"] → "A, B och C" */
   function listJoin(items) {
@@ -3639,6 +3922,7 @@ import { insignia } from '../games/shared/insignia.js';
     view.innerHTML = `
       ${pageBarHTML(share)}
       <header class="yp-hero">
+        ${game ? `<div class="yp-seal" aria-hidden="true">${insignia(game.module.split('/').at(-2))}</div>` : ''}
         <p class="eyebrow yp-eyebrow">Upplaga ${edition} av ${real.length}</p>
         <h1 class="yp-title" id="year-title"><span class="yp-year">${year}</span> <span class="yp-name">${esc(name)}</span></h1>
         <ul class="yp-meta">${meta}</ul>
@@ -3984,6 +4268,7 @@ import { insignia } from '../games/shared/insignia.js';
   /** Spelscenen är det enda som fortfarande läggs ovanpå: krysset och Esc stänger den. */
   function initOverlays() {
     $('#game-close').addEventListener('click', closeOverlay);
+    $('#game-retry').addEventListener('click', () => window.location.reload());
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape' && !$('#game-stage').hidden) {
@@ -4024,6 +4309,7 @@ import { insignia } from '../games/shared/insignia.js';
 
   function showView(id, { focus = false, title = '', scrollY = null } = {}) {
     if (!VIEW_IDS.includes(id) && !PAGE_PARENTS[id]) id = 'overview';
+    if (App.currentView === 'overview' && id !== 'overview' && App.map) stopMapTour();
     App.currentView = id;
     const section = PAGE_PARENTS[id] || id;
     $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${id}`));
@@ -4081,6 +4367,7 @@ import { insignia } from '../games/shared/insignia.js';
     const route = { view };
     if (view === 'games' && arg) route.game = Number(arg);
     if (view === 'songs' && arg) route.song = arg;
+    if (view === 'achievements' && arg) route.award = arg;
     return route;
   }
 
@@ -4169,6 +4456,7 @@ import { insignia } from '../games/shared/insignia.js';
     else closeGameNow();
 
     if (route.song && App.showSong) App.showSong(route.song);
+    if (route.view === 'achievements') App.showAward(route.award);
   }
 
   function initRouter() {
@@ -4219,6 +4507,12 @@ import { insignia } from '../games/shared/insignia.js';
     };
     window.addEventListener('popstate', onHistory);
     window.addEventListener('hashchange', onHistory);
+
+    $('#to-top').addEventListener('click', () => {
+      $('.view.active h1').setAttribute('tabindex', '-1');
+      $('.view.active h1').focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    });
 
     $('#skip-link').addEventListener('click', (e) => {
       e.preventDefault();
@@ -4330,6 +4624,13 @@ import { insignia } from '../games/shared/insignia.js';
       syncThemeChrome();
       initRouter();
       initOverlays();
+      const links = $$('.nav-link').map((a) => ({
+        title: a.textContent, type: 'Sida', url: a.getAttribute('href')
+      }));
+      initSearch(searchIndex({
+        data, games: GAMES, songs: window.PEKKAS_SONGS || [], links,
+        linksForPlayer: personHash, awards: App.achievements.defs
+      }));
 
       renderHero();
       renderHeroContours();

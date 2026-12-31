@@ -35,6 +35,28 @@
 
 /* ---- Top bar ---- */
 
+/* Isolate small scores from the sky, snow and water. An outside shadow
+   adds breathing room without shifting the timers or touch targets. */
+.game-instance :is(.pb-score-wrap, .fen-score-wrap, .pm-scorebox, .lr-score-wrap, .pb-meta) {
+  background: #051d19e8;
+  box-shadow: 0 0 0 5px #051d19e8, 0 3px 14px #00151263;
+  border-radius: 4px;
+}
+
+.game-instance :is(.pb-hi, .fen-best, .pm-hi, .fi-casts span) {
+  color: #ffebbf;
+  letter-spacing: .085em;
+}
+
+.game-instance :is(.pb-score, .pm-score, .fen-score) {
+  text-shadow: 0 2px 6px #0007;
+}
+
+.game-instance .sk-ui .sk-ghost span,
+.game-instance .sk-ui .sk-serie { color: #fff3d4; }
+.game-instance .sk-ui .sk-ghost.passed span { color: #ffcd67; }
+
+
 .pb-top {
   position: absolute;
   top: max(10px, env(safe-area-inset-top));
@@ -212,7 +234,7 @@
   margin-top: var(--sp-3);
   font-size: var(--text-sm);
   line-height: 1.6;
-  color: #b6ae9f;
+  color: #e6decb;
 }
 
 .pb-scoreline {
@@ -236,7 +258,7 @@
   font-size: 0.72rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(214, 204, 186, 0.6);
+  color: #cecebf;
 }
 
 .pb-btn {
@@ -352,18 +374,19 @@
   z-index: 40;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   color: rgba(220, 226, 250, 0.85);
-  background: rgba(12, 16, 32, 0.62);
+  background: #0c251ff2;
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(8px);
   pointer-events: auto;
 }
 
 .pb-mute.off {
-  color: rgba(190, 199, 233, 0.4);
+  color: #0d2924;
+  background: #ffda8b;
 }
 
 .pb-mute.off .pb-wave {
@@ -571,12 +594,12 @@
   z-index: 40;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  font: 700 16px 'Space Grotesk', Inter, sans-serif;
+  font: 700 16px var(--ff-sans);
   color: rgba(242, 193, 78, 0.9);
-  background: rgba(12, 16, 32, 0.62);
+  background: #0c251ff2;
   border: 1px solid rgba(242, 193, 78, 0.35);
   backdrop-filter: blur(8px);
   pointer-events: auto;
@@ -613,7 +636,7 @@
   touch-action: pan-y;
   padding: 22px 22px 18px;
   border-radius: 18px;
-  background: linear-gradient(165deg, rgba(21, 27, 52, 0.97), rgba(12, 16, 32, 0.97));
+  background: linear-gradient(165deg, #173b32fa, #091e1afb);
   border: 1px solid rgba(242, 193, 78, 0.35);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
 }
