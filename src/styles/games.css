@@ -1,0 +1,475 @@
+/* ==========================================================================
+   Pekkas Pokal — Spel: arkaden (affischer per år) och spelscenen
+   Spelens egna HUD-stilar ligger i game-hud.css och src/games/<spel>/style.css.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- arkaden */
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  grid-auto-flow: dense;
+  gap: var(--sp-4);
+}
+
+/* Det senaste spelet får en liggande affisch. Spela ryms i första raden. */
+@media (min-width: 761px) {
+  .game-grid:not(:has([hidden])) > .featured {
+    grid-column: span 2;
+    padding: 105px 28px 28px;
+  }
+
+  .game-grid:not(:has([hidden])) > .featured .game-info { width: 58%; }
+  .game-grid:not(:has([hidden])) > .featured .game-info::before { display: none; }
+  .game-grid:not(:has([hidden])) > .featured .game-cover { left: 20%; }
+  .game-grid:not(:has([hidden])) > .featured .game-shade {
+    background: linear-gradient(90deg, #041e1b 18%, #041e1bed 31%, #041e1ba3 53%, transparent 78%);
+  }
+}
+
+.game-card {
+  --g1: #2a2416;
+  --g2: #0f0e0b;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 352px;
+  padding: 92px 22px 24px;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  isolation: isolate;
+  color: #f7f1e6;
+  text-align: left;
+  text-decoration: none;
+  background:
+    radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--g1) 90%, white 10%), transparent 70%),
+    linear-gradient(170deg, var(--g1), var(--g2));
+  border: 1px solid rgba(255, 240, 210, 0.1);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--t-med) var(--ease-out), box-shadow var(--t-med), border-color var(--t-med);
+}
+
+.game-cover {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+}
+
+/* Medan stillbilden laddar: en suddig miniatyr av samma bild (--blur sätts
+   per spel i GAMES), så kortet aldrig står tomt och inget hoppar */
+.game-cover::before {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  background: var(--blur, none) var(--focus, 50% 50%) / cover no-repeat;
+  filter: blur(10px) saturate(1.15);
+}
+
+.game-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--focus, 50% 50%);
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-out), transform 1.2s var(--ease-out), filter var(--t-med);
+}
+
+.game-cover.is-loaded img {
+  opacity: 1;
+}
+
+/* När bilden tonat in behövs inte miniatyren (och dess suddlager) längre */
+.game-cover.is-loaded::before {
+  visibility: hidden;
+  transition: visibility 0s linear 0.7s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-cover img {
+    transition: none;
+  }
+}
+
+.game-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, #03181055, transparent 26%, #04191672 55%, #041915ef 100%),
+    linear-gradient(90deg, #0618123d, transparent 60%);
+}
+
+.game-emblem {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(4rem, 8vw, 6rem);
+  line-height: 1;
+  z-index: -1;
+  filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5));
+  opacity: 0.9;
+}
+
+.game-card:has(.game-cover img) .game-emblem {
+  display: none;
+}
+
+.game-year-big {
+  position: absolute;
+  top: var(--sp-4);
+  left: var(--sp-5);
+  font-family: var(--ff-serif);
+  font-size: clamp(2.6rem, 2rem + 2vw, 3.6rem);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #fff3d924;
+  -webkit-text-stroke: 1px #fff3d9d4;
+  font-variation-settings: 'opsz' 144;
+  transition: color var(--t-med), -webkit-text-stroke-color var(--t-med);
+}
+
+.game-grid:not(:has([hidden])) .featured .game-year-big {
+  font-size: clamp(3.2rem, 5.2vw, 4.7rem);
+  color: #ffdd96;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 2px 15px #05251bc9;
+}
+
+.game-badge {
+  position: absolute;
+  top: var(--sp-4);
+  right: var(--sp-4);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: rgba(10, 9, 7, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 240, 210, 0.16);
+  color: #f2d48a;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.game-badge .arcade-crest { width: 23px; height: 23px; flex: none; }
+.game-card .game-badge { background: #081912d4; color: #ffe3a2; border-color: #f2d48a63; }
+.game-card:focus-visible { outline: 3px solid #f6d280; outline-offset: 4px; }
+
+.game-info {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  max-width: 36rem;
+}
+
+/* En mörk slöja som följer textblocket, hur högt det än blir: texten håller
+   AA-kontrast även över ljusa partier i stillbilden (lampor, himmel, sjö) */
+.game-info::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -3.5rem;
+  bottom: -3rem;
+  left: -100vw;
+  right: -100vw;
+  background: linear-gradient(180deg, transparent, #051410a6 3.5rem);
+  pointer-events: none;
+}
+
+.game-comp {
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e9c977;
+}
+
+.game-title {
+  font-family: var(--ff-serif);
+  font-size: var(--text-xl);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.game-grid:not(:has([hidden])) .featured .game-title {
+  font-size: clamp(2rem, 3.2vw, 2.65rem);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.game-tagline {
+  font-size: var(--text-sm);
+  color: #edece0;
+  line-height: 1.5;
+}
+
+.game-play {
+  min-height: 42px;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--sp-3);
+  padding: 0.55rem 1.1rem;
+  border-radius: var(--r-pill);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: #1d1404;
+  background: var(--metal-gold);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 10px 24px -10px rgba(233, 191, 92, 0.7);
+  transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast);
+}
+
+.game-play svg {
+  transition: transform var(--t-fast) var(--ease-out);
+}
+
+.game-card.playable {
+  cursor: pointer;
+}
+
+.game-card.playable:hover {
+  transform: translateY(-4px);
+  border-color: rgba(233, 191, 92, 0.45);
+  box-shadow: var(--shadow-2), 0 0 0 1px rgba(233, 191, 92, 0.25), 0 30px 60px -30px rgba(233, 191, 92, 0.35);
+}
+
+.game-card.playable:hover .game-cover img {
+  transform: scale(1.05);
+}
+
+.game-card.playable:hover .game-year-big {
+  color: rgba(255, 244, 222, 0.92);
+  -webkit-text-stroke-color: transparent;
+}
+
+.game-card.playable:hover .game-play svg {
+  transform: translateX(3px);
+}
+
+.game-card.playable:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
+/* Kommande år: små, lugna brickor */
+.game-soon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: var(--sp-3);
+}
+
+.game-soon {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-4);
+  border-radius: var(--r-md);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-2);
+}
+
+.game-soon .soon-year {
+  grid-row: span 2;
+  font-family: var(--ff-serif);
+  font-size: 1.6rem;
+  font-weight: 300;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--border-strong);
+  letter-spacing: -0.03em;
+}
+
+.game-soon .soon-title {
+  font-family: var(--ff-serif);
+  font-weight: 500;
+  color: var(--text-1);
+  line-height: 1.2;
+}
+
+.game-soon .soon-sub {
+  font-size: var(--text-2xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* --------------------------------------------------------------- spelscenen */
+
+body.game-open {
+  overflow: hidden;
+}
+
+.game-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: #070605;
+  display: flex;
+  overscroll-behavior: none;
+  animation: stage-in 0.45s var(--ease-out) both;
+}
+
+.game-stage[hidden] {
+  display: none;
+}
+
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.game-mount {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-width: 0;
+}
+
+.game-instance {
+  position: absolute;
+  inset: 0;
+}
+
+.game-close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #efe6d4;
+  background: #0c251ff2;
+  border: 1px solid rgba(255, 240, 210, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: color var(--t-fast), transform var(--t-med) var(--ease-spring), border-color var(--t-fast);
+}
+
+.game-close:hover {
+  color: var(--gold);
+  border-color: rgba(233, 191, 92, 0.5);
+  transform: rotate(90deg);
+}
+
+/* Laddkortet: spelets affisch medan Three.js och scenen byggs */
+.game-loading {
+  --g1: #2a2416;
+  --poster: none;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: max(66px, env(safe-area-inset-top)) 18px 36px;
+  background:
+    linear-gradient(160deg, #04171196, #031811e6), var(--poster) center / cover, var(--g1);
+  color: #fff7e8;
+  text-align: center;
+}
+
+.game-loading-card {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  width: min(100%, 28rem);
+  padding: clamp(24px, 5vw, 46px);
+  margin: auto;
+  border: 1px solid #ffdc914f;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #142e27f5, #051917ea);
+  box-shadow: inset 0 3px #ffd387, 0 25px 80px #03151285;
+}
+
+#loading-crest {
+  width: 52px;
+  color: #ffd387;
+}
+
+.game-loading-year {
+  font: 600 .85rem var(--ff-mono);
+  letter-spacing: .18em;
+  color: #ffdd96;
+}
+
+.game-loading-title {
+  font-family: var(--ff-serif);
+  font-size: var(--text-xl);
+  font-weight: 400;
+  font-style: italic;
+  color: #f7f1e6;
+}
+
+.game-loading-tagline {
+  font-size: var(--text-sm);
+  color: rgba(247, 241, 230, 0.7);
+}
+
+.game-spinner {
+  width: 42px;
+  height: 42px;
+  margin: 10px 0 3px;
+  border-radius: 50%;
+  border: 2px solid rgba(233, 191, 92, 0.18);
+  border-top-color: #e9bf5c;
+  animation: spin 0.9s linear infinite;
+}
+
+#game-loading-text {
+  font-family: var(--ff-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e6e2cf;
+}
+
+.game-loading .btn {
+  background: #ffda8b;
+  color: #08251d;
+}
+
+.game-stage :focus-visible {
+  outline: 3px solid #ffe4a6;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px #04231f;
+}
+
+@media (max-height: 510px) {
+  .game-loading { padding-block: 12px; }
+  .game-loading-card { padding: 18px; gap: 7px; width: min(80%, 35rem); }
+  #loading-crest { display: none; }
+  .game-spinner { margin: 4px; width: 24px; height: 24px; }
+}
+
+
+@media (max-width: 760px) {
+  .game-grid:not(:has([hidden])) > .featured {
+    min-height: 356px;
+    padding: var(--sp-5);
+  }
+
+  .game-card {
+    min-height: 300px;
+  }
+}

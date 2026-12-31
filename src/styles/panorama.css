@@ -1,0 +1,227 @@
+/* Landskapet fortsätter ända ut till kanten. Texten delar mått med resten av sidan. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 43%;
+  align-items: center;
+  margin-top: calc(-1 * var(--sp-5));
+  color: #fff9ea;
+  --text-1: #fff9ea;
+  --text-2: #f0f3e8;
+  --text-gold: var(--honey);
+  --border: #f5f2d947;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 100vw;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #06211ff5, #082622ea 19%, #092522c2 34%, #0c30292e 56%, transparent 68%),
+    linear-gradient(0deg, #04201ed4, transparent 37%),
+    url('/brand/hoga-kusten.webp') 50% 45% / cover no-repeat, #0d332b;
+}
+.hero-copy {
+  padding: clamp(52px, 5vw, 78px) 0;
+  z-index: 1;
+  min-width: 0;
+}
+.hero-eyebrow { color: var(--honey); letter-spacing: .16em; font-weight: 720; font-size: 12px; }
+.hero-eyebrow .sep { width: 30px; height: 1px; background: #ffe4a578; }
+.hero-year-link { font-size: 1.05em; }
+.champion-name {
+  font-size: clamp(58px, 6.65vw, 102px);
+  font-weight: 440;
+  font-variation-settings: 'opsz' 90;
+  line-height: 1;
+  letter-spacing: -.038em;
+  margin: 20px 0 16px -0.035em;
+  overflow-wrap: anywhere;
+}
+.champion-name a { text-decoration: none; }
+.champion-name .last { font-style: italic; font-weight: 380; color: var(--honey); }
+.champion-name a:hover .last { text-decoration: underline; text-underline-offset: .1em; text-decoration-thickness: .025em; }
+.champion-meta { font-size: clamp(16px,1.42vw,21px); color: #eceee4; text-shadow: 0 1px 5px #07171180; }
+.champion-meta strong { color: white; font-weight: 580; }
+.champion-medals {
+  display: flex;
+  gap: clamp(22px, 2.8vw, 46px);
+  list-style: none;
+  padding: 21px 0;
+  margin: 26px 0 30px;
+  width: fit-content;
+  max-width: 100%;
+  border-block: 1px solid var(--border);
+}
+.cm-item { display: flex; gap: 11px; align-items: center; }
+.cm-item .medal-disc {
+  width: 30px;
+  height: 30px;
+  box-shadow: inset 0 0 0 2px #fff3, inset 0 0 0 3px #41200939, 0 3px 9px #0e0c075e;
+}
+.cm-item:not(.cm-avg) .medal-disc::before {
+  content: ''; width: 54%; height: 54%; background: #47220369;
+  clip-path: polygon(50% 0,64% 34%,100% 38%,72% 61%,81% 100%,50% 78%,19% 100%,28% 61%,0 38%,36% 34%);
+}
+.cm-avg .medal-disc { border: 1px solid #fff9d974; color: #ffecbb; background: #06292366; box-shadow: none; }
+.cm-text { display: grid; gap: 6px; }
+.cm-num { font: 480 29px/1 var(--ff-serif); }
+.cm-label { font: 600 11px/1 var(--ff-sans); color: #e4ede3; text-transform: uppercase; letter-spacing: .12em; }
+.cm-hint { display: none; }
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.hero-actions .btn { min-height: 48px; border-radius: 12px; gap: 11px; padding: 11px 22px; }
+.hero-actions .btn:not(.ghost) { background: linear-gradient(120deg,#ffe4a4,#f6bf5f); color: #15362c; }
+.hero-actions .btn.ghost { border-color: #eae8cf6e; background: #0c2b26a6; }
+.hero-actions .btn.ghost:hover { background: #1a3e34; border-color: var(--honey); }
+.hero-stage {
+  width: min(100%, 510px);
+  position: relative;
+  aspect-ratio: 1;
+  place-self: center;
+  margin: 6px 0 32px;
+}
+.hero-trophy-canvas, .hero-trophy-fallback {
+  position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .32s ease;
+  filter: drop-shadow(0 10px 24px #081f1c57);
+}
+.hero-trophy-canvas { opacity: 0; cursor: grab; touch-action: pan-y; }
+.hero-trophy-canvas:active { cursor: grabbing; }
+.hero-stage.is-3d .hero-trophy-canvas { opacity: 1; }
+.hero-stage.is-3d .hero-trophy-fallback { opacity: 0; }
+#trophy-turn {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 7px;
+  font-weight: 550; font-size: 12px; white-space: nowrap;
+  padding: 9px 14px;
+  color: #fff6db; border: 1px solid #fff5cb47; border-radius: 40px;
+  background: #08251ed9;
+}
+#trophy-turn[hidden] { display: none; }
+#trophy-turn:hover { color: #ffda87; border-color: currentColor; }
+.hero :focus-visible { outline-color: #ffdf91; }
+
+.ledger {
+  display: grid; grid-template-columns: repeat(4, minmax(0,1fr));
+  padding: 24px 0; margin-bottom: 32px; border-bottom: 1px solid var(--border-strong);
+}
+.ledger > div + div { border-left: 1px solid var(--border-strong); }
+.kpi-link {
+  display: flex; align-items: center; justify-content: center;
+  gap: 12px; min-height: 54px; text-decoration: none; font-weight: 540;
+  color: var(--text-2); font-size: var(--text-sm);
+}
+.kpi-link > span:first-child { display: grid; place-items: center; color: var(--action); }
+.kpi-link svg { width: 26px; height: 26px; stroke-width: 1.5; }
+.kpi-link strong { font: 490 clamp(28px, 2.6vw, 38px)/1 var(--ff-serif); letter-spacing: -.04em; color: var(--text-1); }
+.kpi-link:hover span:last-child, .sub-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.latest-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.latest-head h2 { font-size: clamp(24px, 2vw, 31px); font-weight: 460; letter-spacing: -.03em; }
+.sub-link { color: var(--action); text-decoration: none; font-size: var(--text-sm); font-weight: 650; }
+.sub-link span { font-size: 1.25em; vertical-align: middle; padding-left: 4px; }
+#standings-preview { list-style: none; margin: 18px 0 -7px; padding: 0; }
+#standings-preview a {
+  display: flex; align-items: center; gap: 13px;
+  text-decoration: none; padding: 9px 0; font-size: var(--text-sm);
+}
+#standings-preview li + li { border-top: 1px solid var(--border); }
+#standings-preview b { width: 16px; text-align: center; font: 550 17px var(--ff-serif); color: var(--text-3); }
+#standings-preview .avatar { width: 34px; height: 34px; font-size: 13px; }
+#standings-preview a:hover strong { text-decoration: underline; }
+.medal-line { display: flex; gap: clamp(12px,2vw,26px); margin-left: auto; font-variant-numeric: tabular-nums; }
+.medal-line > span { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+.countdown-card {
+  background: linear-gradient(118deg, #164a3e, #0a2b27);
+  color: #fff9e9; --text-2: #e4eee6; --text-3: #d3e2d9; --text-gold: #ffda87;
+  --border-strong: #f5e1bb55; isolation: isolate;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.hero-contours {
+  position: absolute; pointer-events: none; z-index: -1;
+  width: 104%; max-width: none; right: -40%; top: -40%;
+  fill: none; stroke: #f4d18c; opacity: .31;
+  mask-image: radial-gradient(closest-side, #000 30%, transparent);
+}
+.countdown { margin: 24px 0; }
+.count-num { font-variant-numeric: lining-nums; }
+.count-seg:first-child .count-num { color: var(--honey); }
+.ticker-card {
+  flex-direction: row; align-items: center; justify-content: space-between; gap: 28px;
+  margin-top: var(--sp-5); padding-block: 16px;
+}
+.ticker-card .eyebrow { color: var(--text-gold); }
+.ticker-text { font-size: var(--text-md); font-family: var(--ff-sans); margin: 0; }
+#fact-count { font: 12px var(--ff-mono); color: var(--text-3); white-space: nowrap; }
+#ticker-pause:not(.paused) .play, #ticker-pause.paused .pause { display: none; }
+@media (max-width: 470px) { #fact-count { display: none; } }
+.ticker-nav .icon-btn { width: 40px; height: 40px; }
+
+@media (max-width: 1100px) {
+  .hero { grid-template-columns: minmax(0, 1fr) 40%; }
+  .hero-stage { margin-top: 0; }
+  .hero-copy { padding: 46px 0; }
+  .champion-medals { gap: 18px; }
+  .cm-item { gap: 7px; }
+  .cm-item .medal-disc { width: 25px; height: 25px; }
+  .cm-label { letter-spacing: .07em; font-size: 10px; }
+  .kpi-link { gap: 9px; }
+  .kpi-link svg { width: 22px; height: 22px; }
+}
+@media (max-width: 900px) {
+  .hero-actions .btn { padding-inline: 13px; font-size: 13px; }
+  .kpi-link { display: grid; grid-template-columns: auto auto; justify-items: center; gap: 6px 8px; }
+  .kpi-link > span:last-child { grid-column: 1/-1; }
+  .ticker-card { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .ticker-text { grid-column: 1/-1; }
+  .ticker-foot { grid-area: 1/2; }
+}
+@media (max-width: 760px) {
+  .hero { margin-top: calc(-1 * var(--sp-3)); grid-template-columns: 1fr; }
+  .hero::before {
+    background:
+      linear-gradient(0deg,#082923 0% 40%,#082923e6 52%,transparent 78%),
+      url('/brand/hoga-kusten.webp') 55% 0 / auto 60% no-repeat, #082923;
+  }
+  .hero-stage { grid-row: 1; width: clamp(195px,31svh,280px); margin: 0 auto; }
+  #trophy-turn {
+    right: calc(50% - 50vw + 16px); left: auto; bottom: 6px;
+    transform: none; padding: 0; justify-content: center; width: 44px; height: 44px;
+  }
+  #trophy-turn span { display: none; }
+  .hero-copy { text-align: center; padding: 16px 0 30px; }
+  .hero-eyebrow { justify-content: center; font-size: 10px; }
+  .hero-eyebrow svg { width: 19px; }
+  .champion-name { font-size: clamp(43px, 13vw, 72px); margin: 12px auto; }
+  .champion-meta { font-size: 14px; }
+  .champion-medals { margin: 19px auto 21px; padding: 15px 0; gap: clamp(10px,4vw,25px); }
+  .cm-item { text-align: left; }
+  .cm-item .medal-disc { width: 20px; height: 20px; }
+  .cm-num { font-size: 22px; }
+  .cm-label { font-size: 9px; }
+  .cm-avg .medal-disc { display: none; }
+  .hero-actions { justify-content: center; gap: 9px; }
+  .hero-actions .btn { font-size: 13px; min-height: 45px; gap: 7px; padding: 9px 13px; }
+  .ledger { padding: 19px 0; margin-bottom: 22px; }
+  .kpi-link { gap: 5px; font-size: clamp(10px,2.7vw,13px); }
+  .kpi-link svg { width: 17px; height: 17px; }
+  .kpi-link strong { font-size: 25px; }
+  .hero-band { gap: 16px; }
+  .ticker-card { margin-top: 16px; }
+  #standings-preview a, .medal-line { gap: 9px; }
+  .medal-line > span { gap: 4px; }
+}
+@media (max-width: 380px) {
+  .hero-actions .btn { padding-inline: 10px; font-size: 12px; }
+  .hero-actions svg, #standings-preview .avatar { display: none; }
+  .cm-item { gap: 4px; }
+  .cm-item .medal-disc { width: 17px; height: 17px; }
+  .cm-label { font-size: 8px; }
+  .latest-head h2 { font-size: 21px; }
+  .sub-link { font-size: 12px; }
+}
